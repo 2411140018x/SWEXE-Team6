@@ -9,6 +9,7 @@ two:
   email_address: two@example.com
   password_digest: <%= password_digest %>
   role: 世話人
+  area: one
 
 city:
   email_address: city@example.com

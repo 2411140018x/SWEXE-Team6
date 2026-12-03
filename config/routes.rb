@@ -6,6 +6,8 @@ Rails.application.routes.draw do
   resources :sightings, only: [ :index, :new, :create ] do
     get :complete, on: :collection
   end
+  # 世話人用：自分の地区に届いた報告の一覧と、猫の紐づけ・対応状況の更新
+  resources :area_sightings, only: [ :index, :update ]
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
