@@ -6,10 +6,18 @@ class User < ApplicationRecord
   has_secure_password
   has_many :sessions, dependent: :destroy
   has_many :sightings
+  # 担当・居住地区。市の職員は地区を持たないので空でもよい
+  belongs_to :area, optional: true
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
 
   validates :role, inclusion: { in: ROLES }
+  # 世話人は自分の地区の報告に対応するので、地区が必須
+  validates :area, presence: { message: "世話人は担当地区を選んでください" }, if: :caretaker?
+
+  def caretaker?
+    role == "世話人"
+  end
 
   def city_staff?
     role == "市の職員"

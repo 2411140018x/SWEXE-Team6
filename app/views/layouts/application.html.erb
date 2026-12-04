@@ -50,6 +50,9 @@
           <li><%= link_to "猫を報告する", new_sighting_path, class: "site-menu__link" %></li>
           <li><%= link_to "自分の報告一覧", sightings_path, class: "site-menu__link", aria: { current: ("page" if current_page?(sightings_path)) } %></li>
         <% end %>
+        <% if menu_user&.caretaker? %>
+          <li><%= link_to "地区の報告一覧", area_sightings_path, class: "site-menu__link", aria: { current: ("page" if current_page?(area_sightings_path)) } %></li>
+        <% end %>
         <% if menu_user&.city_staff? %>
           <li><%= link_to "地区ごとの集計", area_summaries_path, class: "site-menu__link", aria: { current: ("page" if current_page?(area_summaries_path)) } %></li>
         <% end %>

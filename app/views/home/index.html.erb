@@ -19,6 +19,9 @@
   <ul>
     <li><%= link_to "猫を報告する", new_sighting_path %></li>
     <li><%= link_to "自分の報告一覧", sightings_path %></li>
+    <% if Current.user.caretaker? %>
+      <li><%= link_to "地区の報告一覧（報告への対応）", area_sightings_path %></li>
+    <% end %>
     <li><%= link_to "猫台帳一覧を見る", cats_path %></li>
   </ul>
 <% end %>

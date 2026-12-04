@@ -31,4 +31,24 @@ class SightingTest < ActiveSupport::TestCase
     assert_not area.destroy
     assert Area.exists?(area.id)
   end
+
+  test "報告と違う地区の猫は紐づけられない" do
+    sighting = sightings(:one) # 地区は areas(:one)
+    sighting.cat = cats(:two)  # 猫の地区は areas(:two)
+    assert_not sighting.valid?
+    assert_includes sighting.errors[:cat], "猫は、報告と同じ地区の猫を選んでください"
+  end
+
+  test "対応状況は3種類以外にできない" do
+    sighting = sightings(:one)
+    sighting.status = "保留"
+    assert_not sighting.valid?
+  end
+
+  test "存在しない猫の ID では保存できない" do
+    sighting = sightings(:one)
+    sighting.cat_id = 999_999
+    assert_not sighting.valid?
+    assert_includes sighting.errors[:cat], "選んだ猫が見つかりません"
+  end
 end

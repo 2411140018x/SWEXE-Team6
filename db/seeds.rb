@@ -21,11 +21,31 @@ end
 
 # ログイン確認用のテストユーザー（アカウントの種類ごとに1人ずつ。パスワードはすべて "password"）
 #   中村さん：世話人（README の想定ユーザー）／森さん：市の職員（同）／田中さん：住民
-{ "nakamura@example.com" => "世話人", "mori@example.com" => "市の職員", "tanaka@example.com" => "住民" }.each do |email, role|
+#   世話人は担当地区が必須。市の職員は地区を持たない
+users = {
+  "nakamura@example.com" => { role: "世話人", area: "新家中町" },
+  "mori@example.com" => { role: "市の職員", area: nil },
+  "tanaka@example.com" => { role: "住民", area: "新家中町" }
+}.to_h do |email, attrs|
   user = User.find_or_initialize_by(email_address: email)
   user.password = "password" if user.new_record?
-  user.role = role
+  user.role = attrs[:role]
+  user.area = areas[attrs[:area]]
   user.save!
+  [ email, user ]
 end
 
-puts "地区: #{Area.count}件 / 猫: #{Cat.count}匹 / ユーザー: #{User.count}人"
+# 地区の報告一覧（世話人用）の確認用に、住民の田中さんからの報告を入れておく
+tanaka = users["tanaka@example.com"]
+[
+  { area: "新家中町", kind: "ふん尿", description: "玄関前にふんがあった" },
+  { area: "新家中町", kind: "鳴き声", description: "夜中に鳴き声が続いている" },
+  { area: "西堤学園町", kind: "目撃", description: "白黒の猫を公園で見かけた" }
+].each do |attrs|
+  tanaka.sightings.find_or_create_by!(description: attrs[:description]) do |sighting|
+    sighting.area = areas[attrs[:area]]
+    sighting.kind = attrs[:kind]
+  end
+end
+
+puts "地区: #{Area.count}件 / 猫: #{Cat.count}匹 / ユーザー: #{User.count}人 / 報告: #{Sighting.count}件"

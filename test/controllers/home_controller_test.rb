@@ -30,4 +30,17 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "a.site-menu__link[href=?]", area_summaries_path, text: "地区ごとの集計"
     assert_select "main a[href=?]", area_summaries_path, text: "地区ごとの集計を見る"
   end
+
+  test "世話人でログインすると、トップとメニューに地区の報告一覧が出る" do
+    sign_in_as(users(:two))
+    get root_url
+    assert_select "main a[href=?]", area_sightings_path
+    assert_select "a.site-menu__link[href=?]", area_sightings_path
+  end
+
+  test "住民には地区の報告一覧が出ない" do
+    sign_in_as(users(:one))
+    get root_url
+    assert_select "a[href=?]", area_sightings_path, count: 0
+  end
 end

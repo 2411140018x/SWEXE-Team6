@@ -475,3 +475,49 @@ a.site-menu__link:hover {
     padding: 10px 12px;
   }
 }
+
+/* 地区の報告一覧（世話人用） */
+.area-sightings {
+  padding: 24px;
+}
+
+.area-sightings__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.area-sightings__table th,
+.area-sightings__table td {
+  padding: 8px;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+  vertical-align: top;
+}
+
+.area-sightings__cat {
+  margin-top: 4px;
+  font-size: 0.875rem;
+}
+
+.area-sightings__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.flash--notice {
+  color: #2f6b1c;
+}
+
+.flash--alert {
+  color: #b00020;
+}
+
+/* スマホ（600px以下）では表を横にスクロールできるようにする */
+@media (max-width: 600px) {
+  .area-sightings {
+    padding: 16px;
+    overflow-x: auto;
+  }
+}
