@@ -12,6 +12,9 @@ class Sighting < ApplicationRecord
   validates :kind, inclusion: { in: KINDS, message: "報告の種類を選んでください" }
   validates :description, presence: { message: "報告内容を記入してください" }
   validates :status, inclusion: { in: STATUSES, message: "対応状況を選んでください" }
+  # 存在しない猫の ID が送られると cat が nil になり、下の地区チェックも素通りして
+  # 保存時に外部キー制約で 500 になるので、ID が入っているときは猫が実在するか確かめる
+  validates :cat, presence: { message: "選んだ猫が見つかりません" }, if: :cat_id?
   validate :cat_must_be_in_same_area
 
   private

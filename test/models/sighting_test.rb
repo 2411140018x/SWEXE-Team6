@@ -44,4 +44,11 @@ class SightingTest < ActiveSupport::TestCase
     sighting.status = "保留"
     assert_not sighting.valid?
   end
+
+  test "存在しない猫の ID では保存できない" do
+    sighting = sightings(:one)
+    sighting.cat_id = 999_999
+    assert_not sighting.valid?
+    assert_includes sighting.errors[:cat], "選んだ猫が見つかりません"
+  end
 end

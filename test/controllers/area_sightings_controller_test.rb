@@ -129,4 +129,22 @@ class AreaSightingsControllerTest < ActionDispatch::IntegrationTest
     get area_sightings_url
     assert_select "a.site-menu__link[href=?][aria-current=page]", area_sightings_path, text: "地区の報告一覧"
   end
+
+  test "存在しない猫の ID を送っても500にならず、メッセージが出る" do
+    sign_in_as(@caretaker)
+    patch area_sighting_url(sightings(:one)), params: { sighting: { cat_id: 999_999, status: "確認済" } }
+    assert_redirected_to area_sightings_path
+    assert_equal cats(:one), sightings(:one).reload.cat
+    follow_redirect!
+    assert_match "選んだ猫が見つかりません", response.body
+  end
+
+  test "担当地区が入っていない世話人には、地区が未登録だと分かるメッセージが出る" do
+    @caretaker.update_column(:area_id, nil)
+    sign_in_as(@caretaker)
+    get area_sightings_url
+    assert_redirected_to root_path
+    follow_redirect!
+    assert_match "担当地区が登録されていません", response.body
+  end
 end
