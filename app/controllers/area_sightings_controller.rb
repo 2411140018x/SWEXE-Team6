@@ -26,9 +26,16 @@ class AreaSightingsController < ApplicationController
   private
 
   def require_caretaker
-    return if Current.user.caretaker? && Current.user.area.present?
+    unless Current.user.caretaker?
+      redirect_to root_path, alert: "地区の報告一覧は、世話人のアカウントで利用できます"
+      return
+    end
 
-    redirect_to root_path, alert: "地区の報告一覧は、世話人のアカウントで利用できます"
+    # 世話人なのに担当地区が入っていない（マイグレーション直後の既存アカウントなど）ときは、
+    # 「世話人ではない」と誤解されないよう、原因が分かるメッセージにする
+    return if Current.user.area.present?
+
+    redirect_to root_path, alert: "担当地区が登録されていません。市の担当者に地区の登録を依頼してください"
   end
 
   # 世話人が変えてよいのは「どの猫か」と「対応状況」だけ（報告の内容や地区は変えさせない）
