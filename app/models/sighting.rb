@@ -11,5 +11,20 @@ class Sighting < ApplicationRecord
   validates :area, presence: { message: "地区を選んでください（猫を選んだ場合は自動で入ります）" }
   validates :kind, inclusion: { in: KINDS, message: "報告の種類を選んでください" }
   validates :description, presence: { message: "報告内容を記入してください" }
-  validates :status, inclusion: { in: STATUSES }
+  validates :status, inclusion: { in: STATUSES, message: "対応状況を選んでください" }
+  # 存在しない猫の ID が送られると cat が nil になり、下の地区チェックも素通りして
+  # 保存時に外部キー制約で 500 になるので、ID が入っているときは猫が実在するか確かめる
+  validates :cat, presence: { message: "選んだ猫が見つかりません" }, if: :cat_id?
+  validate :cat_must_be_in_same_area
+
+  private
+
+  # 報告と猫の地区がずれるとデータの整合性が崩れる（地区ごとの集計もずれる）ので、
+  # 猫を紐づけるときは、報告と同じ地区の猫だけにする
+  def cat_must_be_in_same_area
+    return if cat.nil? || area.nil?
+    return if cat.area_id == area_id
+
+    errors.add(:cat, "猫は、報告と同じ地区の猫を選んでください")
+  end
 end

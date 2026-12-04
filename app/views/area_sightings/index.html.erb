@@ -1,0 +1,52 @@
+<% content_for :title, "地区の報告一覧" %>
+
+<section class="area-sightings">
+  <h1>地区の報告一覧（<%= @area.name %>）</h1>
+
+  <% if notice = flash[:notice] %>
+    <p class="flash flash--notice"><%= notice %></p>
+  <% end %>
+  <% if alert = flash[:alert] %>
+    <p class="flash flash--alert"><%= alert %></p>
+  <% end %>
+
+  <% if @sightings.present? %>
+    <table class="area-sightings__table">
+      <thead>
+        <tr>
+          <th>報告日時</th>
+          <th>報告の種類</th>
+          <th>報告内容</th>
+          <th>対応状況</th>
+          <th>どの猫か・対応状況の更新</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @sightings.each do |sighting| %>
+          <tr id="<%= dom_id(sighting) %>">
+            <%# DB は UTC で保存されているので、日本時間に直して表示する（自分の報告一覧と同じ） %>
+            <td><%= sighting.created_at.in_time_zone("Asia/Tokyo").strftime("%Y/%m/%d %H:%M") %></td>
+            <td><%= sighting.kind %></td>
+            <td><%= sighting.description %></td>
+            <td>
+              <span class="status-badge <%= sighting_status_badge_class(sighting.status) %>"><%= sighting.status %></span>
+              <div class="area-sightings__cat">猫：<%= sighting.cat&.name || "未設定" %></div>
+            </td>
+            <td>
+              <%# 1行ごとに小さなフォームを置き、その報告だけを PATCH で更新する %>
+              <%= form_with model: sighting, url: area_sighting_path(sighting), method: :patch, class: "area-sightings__form" do |f| %>
+                <%= f.label :cat_id, "猫", for: "cat_id_#{sighting.id}" %>
+                <%= f.collection_select :cat_id, @cats, :id, :name, { include_blank: "未設定" }, id: "cat_id_#{sighting.id}" %>
+                <%= f.label :status, "対応状況", for: "status_#{sighting.id}" %>
+                <%= f.select :status, Sighting::STATUSES, {}, id: "status_#{sighting.id}" %>
+                <%= f.submit "更新" %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p>この地区への報告はまだありません</p>
+  <% end %>
+</section>
