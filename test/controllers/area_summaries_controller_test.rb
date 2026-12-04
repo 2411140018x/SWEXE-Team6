@@ -53,6 +53,21 @@ class AreaSummariesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "猫のいない地区", "0匹", "0匹", "—", "0件" ], empty_area
   end
 
+  test "市の職員のメニューでは「地区ごとの集計」が集計画面へのリンクになっている" do
+    sign_in_as(users(:city))
+    get area_summaries_url
+
+    assert_select "a.site-menu__link[href=?][aria-current=page]", area_summaries_path, text: "地区ごとの集計"
+    assert_select ".site-menu__link--disabled", count: 0
+  end
+
+  test "住民のメニューには「地区ごとの集計」が出ない" do
+    sign_in_as(users(:one))
+    get root_url
+
+    assert_select "a[href=?]", area_summaries_path, count: 0
+  end
+
   test "世話人のアカウントでは見られず、トップへ移動する" do
     sign_in_as(users(:two))
     get area_summaries_url

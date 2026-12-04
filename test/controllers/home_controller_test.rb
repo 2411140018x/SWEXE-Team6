@@ -26,6 +26,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get root_url
     assert_select "h1", "市の職員用トップ"
     assert_select "a[href=?]", new_sighting_path, count: 0
-    assert_select ".site-menu__link--disabled", text: /地区ごとの集計/
+    # 地区ごとの集計（#38）ができたので、準備中ではなく集計画面へのリンクとして出る
+    assert_select "a.site-menu__link[href=?]", area_summaries_path, text: "地区ごとの集計"
+    assert_select "main a[href=?]", area_summaries_path, text: "地区ごとの集計を見る"
   end
 end
