@@ -390,3 +390,88 @@ a.site-menu__link:hover {
     font-size: 1.5rem;
   }
 }
+
+/* ===== 地区ごとの集計 ===== */
+.area-summary {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  color: #333;
+}
+
+.area-summary__title {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+}
+
+.area-summary__note {
+  margin: 0 0 24px;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+/* 画面が狭いときは、この枠の中だけ横にスクロールする（ページ全体は横に広がらない） */
+.area-summary__table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e5ddd3;
+  border-radius: 12px;
+  background: #fff;
+}
+
+/* キーボードでスクロール用の枠を選んだときに分かるようにする */
+.area-summary__table-wrap:focus-visible {
+  outline: 3px solid #e8935a;
+  outline-offset: 2px;
+}
+
+.area-summary__table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.area-summary__table th,
+.area-summary__table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+  text-align: right;
+  /* 数字の桁がそろうよう、数字の幅を等しくする */
+  font-variant-numeric: tabular-nums;
+}
+
+/* 1列目（地区名・合計）は左寄せ、数字の列は比べやすいよう右寄せ */
+.area-summary__table th:first-child {
+  text-align: left;
+}
+
+.area-summary__table thead th {
+  background: #fff6e8;
+  color: #555;
+  font-size: 0.875rem;
+}
+
+.area-summary__table tbody tr:last-child th,
+.area-summary__table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* 合計の行は太字にし、上に線を引いて地区の行と分ける */
+.area-summary__table tfoot th,
+.area-summary__table tfoot td {
+  border-top: 2px solid #e5ddd3;
+  border-bottom: none;
+  background: #fafafa;
+  font-weight: bold;
+}
+
+@media (max-width: 600px) {
+  .area-summary {
+    padding: 24px 16px;
+  }
+
+  .area-summary__table th,
+  .area-summary__table td {
+    padding: 10px 12px;
+  }
+}
