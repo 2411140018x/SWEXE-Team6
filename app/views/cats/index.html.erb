@@ -3,6 +3,11 @@
 <section class="cat-index">
   <h1 class="cat-index__title">猫台帳一覧</h1>
 
+  <%# 猫を登録できるのは世話人だけ（未ログインでも見られる画面なので authenticated? で確認する） %>
+  <% if authenticated? && Current.user.caretaker? %>
+    <p class="cat-index__new"><%= link_to "＋ 猫を登録する", new_cat_path, class: "cat-index__new-link" %></p>
+  <% end %>
+
   <%# present? で一度だけ読み込み、件数確認と一覧表示で同じ結果を使う %>
   <% if @cats.present? %>
     <ul class="cat-list">

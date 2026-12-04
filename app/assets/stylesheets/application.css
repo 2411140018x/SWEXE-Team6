@@ -436,3 +436,104 @@ a.site-menu__link:hover {
     overflow-x: auto;
   }
 }
+
+/* ===== 猫の登録（世話人用） ===== */
+.cat-index__new {
+  margin: -8px 0 24px;
+}
+
+.cat-index__new-link {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: #e8935a;
+  color: #fff;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.cat-index__new-link:hover {
+  background: #d47d44;
+}
+
+.cat-form {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  color: #333;
+}
+
+.cat-form__title {
+  margin: 0 0 24px;
+  font-size: 1.5rem;
+}
+
+.cat-form__errors {
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  border: 1px solid #f1b5b5;
+  border-radius: 8px;
+  background: #fff3f3;
+  color: #b00020;
+}
+
+.cat-form__errors p {
+  margin: 0 0 4px;
+  font-weight: bold;
+}
+
+.cat-form__errors ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+
+.cat-form__field {
+  margin: 0 0 20px;
+}
+
+.cat-form__label {
+  display: block;
+  margin: 0 0 6px;
+  font-weight: bold;
+}
+
+.cat-form__area {
+  margin: 0;
+}
+
+/* スマホでも入力しやすいよう、入力欄は横幅いっぱいにする */
+.cat-form__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.cat-form__field--check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.cat-form__submit {
+  padding: 10px 32px;
+  border: none;
+  border-radius: 8px;
+  background: #e8935a;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.cat-form__submit:hover {
+  background: #d47d44;
+}
+
+@media (max-width: 600px) {
+  .cat-form {
+    padding: 24px 16px;
+  }
+}
