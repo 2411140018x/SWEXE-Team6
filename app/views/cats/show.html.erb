@@ -3,6 +3,10 @@
 <article class="cat-detail">
   <p class="cat-detail__back"><%= link_to "← 猫台帳一覧に戻る", cats_path %></p>
 
+  <% if notice = flash[:notice] %>
+    <p class="flash flash--notice"><%= notice %></p>
+  <% end %>
+
   <div class="cat-detail__main">
     <%# 写真の登録機能ができるまでは、一覧と同じ仮の枠を表示する %>
     <div class="cat-detail__photo" aria-hidden="true">写真なし</div>

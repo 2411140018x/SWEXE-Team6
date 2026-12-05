@@ -6,6 +6,8 @@ class User < ApplicationRecord
   has_secure_password
   has_many :sessions, dependent: :destroy
   has_many :sightings
+  # 世話人が登録した猫。アカウントを消しても猫の台帳は残す（登録者だけ空にする）
+  has_many :cats, dependent: :nullify
   # 担当・居住地区。市の職員は地区を持たないので空でもよい
   belongs_to :area, optional: true
 
