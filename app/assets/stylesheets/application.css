@@ -217,6 +217,15 @@ a.site-menu__link:hover {
   font-size: 0.875rem;
 }
 
+/* 写真があるときは、縦長・横長でもゆがませず、正方形の枠に合わせて切り取る */
+.cat-card__photo--image,
+.cat-detail__photo--image {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
 .cat-card__name {
   margin: 12px 0 4px;
   font-size: 1.125rem;

@@ -5,8 +5,8 @@ class CatsController < ApplicationController
   before_action :require_caretaker, only: [ :new, :create ]
 
   def index
-    # カードに地区名を表示するので、N+1にならないよう地区もまとめて取得する
-    @cats = Cat.includes(:area).order(:id)
+    # カードに地区名と写真を表示するので、N+1にならないよう地区と写真もまとめて取得する
+    @cats = Cat.includes(:area).with_attached_photo.order(:id)
   end
 
   def show

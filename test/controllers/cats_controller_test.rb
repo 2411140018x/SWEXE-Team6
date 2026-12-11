@@ -50,6 +50,58 @@ class CatsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # ===== 一覧・詳細の写真（Issue #43） =====
+
+  def attach_photo(cat, file = "cat_landscape.jpg")
+    cat.photo.attach(io: file_fixture(file).open, filename: file)
+  end
+
+  test "一覧では、写真がある猫は写真を、無い猫は「写真なし」の枠を表示する" do
+    attach_photo(cats(:one))
+    get cats_url
+
+    assert_select ".cat-card img.cat-card__photo--image", 1
+    # カードのリンクの中に呼び名があるので、写真の alt は空にして読み上げで名前を繰り返さない
+    assert_select ".cat-card img.cat-card__photo--image[alt='']"
+    assert_select ".cat-card div.cat-card__photo", text: "写真なし", count: Cat.count - 1
+  end
+
+  test "一覧の写真は、猫が増えてもSQLの回数が増えない（N+1にならない）" do
+    attach_photo(cats(:one))
+    count_queries = lambda do
+      queries = 0
+      counter = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get cats_url }
+      queries
+    end
+    count_queries.call # 1回目は準備の読み込みが入るので数えない
+
+    before = count_queries.call
+    2.times { |i| attach_photo(Cat.create!(area: areas(:one), name: "写真ねこ#{i}", sex: "不明"), "cat_portrait.jpg") }
+    after = count_queries.call
+
+    assert_select ".cat-card img.cat-card__photo--image", 3
+    assert_equal before, after
+  end
+
+  test "詳細画面では、写真がある猫は「〇〇の写真」という代わりの文字つきで写真を表示する" do
+    cat = cats(:one)
+    attach_photo(cat, "cat_portrait.jpg")
+    sign_in_as(users(:one))
+    get cat_url(cat)
+
+    assert_select "img.cat-detail__photo--image[alt=?]", "#{cat.name}の写真"
+    assert_select "div.cat-detail__photo", count: 0
+  end
+
+  test "詳細画面では、写真が無い猫は今までどおり「写真なし」の枠を表示する" do
+    sign_in_as(users(:one))
+    get cat_url(cats(:two))
+
+    assert_select "div.cat-detail__photo", text: "写真なし"
+    assert_select "img.cat-detail__photo--image", count: 0
+  end
+
   # ===== 各猫詳細画面 =====
 
   test "詳細画面に、呼び名・性別・耳先カット・地区・特徴が表示される" do
