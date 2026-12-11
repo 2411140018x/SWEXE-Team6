@@ -2,6 +2,14 @@
 
 <h1>自分の報告一覧</h1>
 
+<%# 編集の完了メッセージや、編集できなかったときのメッセージを出す %>
+<% if notice = flash[:notice] %>
+  <p class="flash flash--notice"><%= notice %></p>
+<% end %>
+<% if alert = flash[:alert] %>
+  <p class="flash flash--alert"><%= alert %></p>
+<% end %>
+
 <p><%= link_to "新しく報告する", new_sighting_path %></p>
 
 <% if @sightings.present? %>
@@ -14,6 +22,7 @@
         <th>報告の種類</th>
         <th>報告内容</th>
         <th>対応状況</th>
+        <th>操作</th>
       </tr>
     </thead>
     <tbody>
@@ -27,6 +36,12 @@
           <td><%= sighting.kind %></td>
           <td><%= sighting.description %></td>
           <td><%= sighting.status %></td>
+          <%# 編集できるのは未確認の報告だけ。確認済・対応済にはリンクを出さない %>
+          <td>
+            <% if sighting.editable? %>
+              <%= link_to "編集", edit_sighting_path(sighting) %>
+            <% end %>
+          </td>
         </tr>
       <% end %>
     </tbody>
