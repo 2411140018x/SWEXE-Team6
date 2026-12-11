@@ -1,0 +1,12 @@
+<%#
+  猫の写真（一覧のカードと詳細画面で共通）。写真が無いときは「写真なし」の枠を出す
+    cat:       表示する猫
+    css_class: 枠のクラス名（cat-card__photo / cat-detail__photo）
+    alt:       写真の代わりの文字。カードはリンクの中に呼び名があるので "" にして、読み上げで同じ名前を繰り返さない
+    loading:   一覧は画面外の写真をあとで読み込む "lazy"（省略時）。詳細は最初から見える位置なので "eager"
+%>
+<% if cat.photo.attached? %>
+  <%= image_tag cat.photo, alt: alt, class: "#{css_class} #{css_class}--image", loading: local_assigns.fetch(:loading, "lazy") %>
+<% else %>
+  <div class="<%= css_class %>" aria-hidden="true">写真なし</div>
+<% end %>

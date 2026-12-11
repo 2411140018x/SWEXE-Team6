@@ -217,6 +217,15 @@ a.site-menu__link:hover {
   font-size: 0.875rem;
 }
 
+/* 写真があるときは、縦長・横長でもゆがませず、正方形の枠に合わせて切り取る */
+.cat-card__photo--image,
+.cat-detail__photo--image {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
 .cat-card__name {
   margin: 12px 0 4px;
   font-size: 1.125rem;
@@ -325,6 +334,8 @@ a.site-menu__link:hover {
 
 .cat-reports__list {
   display: grid;
+  /* 列幅を枠に合わせる（指定しないと、改行できない長い英数字に合わせて列が広がり、画面が横にはみ出す） */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin: 0;
   padding: 0;
@@ -342,6 +353,8 @@ a.site-menu__link:hover {
 
 .cat-report__description {
   margin: 4px 0 0;
+  /* URL や長い英数字も、枠の端で折り返す */
+  overflow-wrap: anywhere;
 }
 
 .cat-reports__empty {
@@ -375,6 +388,8 @@ a.site-menu__link:hover {
 
 .care-logs__list {
   display: grid;
+  /* 報告の欄と同じく、長い英数字のメモで横にはみ出さないよう列幅を枠に合わせる */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin: 0;
   padding: 0;
@@ -403,6 +418,7 @@ a.site-menu__link:hover {
 .care-log__note {
   margin: 4px 0 0;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .care-logs__empty {
@@ -663,6 +679,19 @@ a.site-menu__link:hover {
   align-items: center;
 }
 
+/* 入力欄の下の補足（写真の種類・大きさの説明など） */
+.cat-form__hint {
+  margin: 6px 0 0;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+/* 入力エラーで出し直したときの「写真をもう一度選んで」の案内 */
+.cat-form__hint--warning {
+  color: #b00020;
+  font-weight: bold;
+}
+
 .cat-form__submit {
   padding: 10px 32px;
   border: none;
@@ -682,4 +711,36 @@ a.site-menu__link:hover {
   .cat-form {
     padding: 24px 16px;
   }
+}
+
+/* ===== 報告フォームの猫の写真（Issue #43） ===== */
+/* 猫を選ぶ欄と写真を横に並べる。写真は一覧・詳細と同じく正方形に収める */
+.sighting-cat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-start;
+  margin: 0 0 16px;
+}
+
+.sighting-cat__photo {
+  width: 160px;
+  aspect-ratio: 1 / 1;
+  margin: 0;
+  border-radius: 16px;
+  object-fit: cover;
+}
+
+/* hidden 属性が付いているときは、上の指定より優先して隠す */
+.sighting-cat__photo[hidden] {
+  display: none;
+}
+
+.sighting-cat__photo--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #c8d0db;
+  color: #5b6472;
+  font-size: 0.875rem;
 }

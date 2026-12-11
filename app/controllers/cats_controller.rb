@@ -6,8 +6,8 @@ class CatsController < ApplicationController
   caretaker_only "猫の登録", only: [ :new, :create ]
 
   def index
-    # カードに地区名を表示するので、N+1にならないよう地区もまとめて取得する
-    @cats = Cat.includes(:area).order(:id)
+    # カードに地区名と写真を表示するので、N+1にならないよう地区と写真もまとめて取得する
+    @cats = Cat.includes(:area).with_attached_photo.order(:id)
   end
 
   def show
@@ -41,8 +41,8 @@ class CatsController < ApplicationController
 
   private
 
-  # 世話人が入力するのは猫の情報だけ。地区（area_id）や登録者（user_id）は送られてきても使わない
+  # 世話人が入力するのは猫の情報と写真だけ。地区（area_id）や登録者（user_id）は送られてきても使わない
   def cat_params
-    params.require(:cat).permit(:name, :features, :sex, :ear_cut)
+    params.require(:cat).permit(:name, :features, :sex, :ear_cut, :photo)
   end
 end

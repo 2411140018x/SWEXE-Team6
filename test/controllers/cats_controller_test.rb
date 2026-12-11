@@ -50,6 +50,58 @@ class CatsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # ===== 一覧・詳細の写真（Issue #43） =====
+
+  def attach_photo(cat, file = "cat_landscape.jpg")
+    cat.photo.attach(io: file_fixture(file).open, filename: file)
+  end
+
+  test "一覧では、写真がある猫は写真を、無い猫は「写真なし」の枠を表示する" do
+    attach_photo(cats(:one))
+    get cats_url
+
+    assert_select ".cat-card img.cat-card__photo--image", 1
+    # カードのリンクの中に呼び名があるので、写真の alt は空にして読み上げで名前を繰り返さない
+    assert_select ".cat-card img.cat-card__photo--image[alt='']"
+    assert_select ".cat-card div.cat-card__photo", text: "写真なし", count: Cat.count - 1
+  end
+
+  test "一覧の写真は、猫が増えてもSQLの回数が増えない（N+1にならない）" do
+    attach_photo(cats(:one))
+    count_queries = lambda do
+      queries = 0
+      counter = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get cats_url }
+      queries
+    end
+    count_queries.call # 1回目は準備の読み込みが入るので数えない
+
+    before = count_queries.call
+    2.times { |i| attach_photo(Cat.create!(area: areas(:one), name: "写真ねこ#{i}", sex: "不明"), "cat_portrait.jpg") }
+    after = count_queries.call
+
+    assert_select ".cat-card img.cat-card__photo--image", 3
+    assert_equal before, after
+  end
+
+  test "詳細画面では、写真がある猫は「〇〇の写真」という代わりの文字つきで写真を表示する" do
+    cat = cats(:one)
+    attach_photo(cat, "cat_portrait.jpg")
+    sign_in_as(users(:one))
+    get cat_url(cat)
+
+    assert_select "img.cat-detail__photo--image[alt=?]", "#{cat.name}の写真"
+    assert_select "div.cat-detail__photo", count: 0
+  end
+
+  test "詳細画面では、写真が無い猫は今までどおり「写真なし」の枠を表示する" do
+    sign_in_as(users(:one))
+    get cat_url(cats(:two))
+
+    assert_select "div.cat-detail__photo", text: "写真なし"
+    assert_select "img.cat-detail__photo--image", count: 0
+  end
+
   # ===== 各猫詳細画面 =====
 
   test "詳細画面に、呼び名・性別・耳先カット・地区・特徴が表示される" do
@@ -234,6 +286,62 @@ class CatsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to root_path
     assert_equal "担当地区が登録されていません。市の担当者に地区の登録を依頼してください", flash[:alert]
+  end
+
+  # ===== 登録フォームの写真（Issue #43） =====
+
+  test "登録画面に、画像だけを選べる写真の欄があり、ファイルを送れるフォームになっている" do
+    sign_in_as(users(:two))
+    get new_cat_url
+
+    assert_select "form[enctype='multipart/form-data']"
+    assert_select "input[type=file][name='cat[photo]'][accept=?]", "image/jpeg,image/png,image/webp"
+    assert_select "label[for=cat_photo]", text: "写真（任意）"
+    # 最初に開いたときは「もう一度選んで」の案内は出さない
+    assert_select ".cat-form__hint--warning", count: 0
+  end
+
+  test "写真を選んで登録すると、写真付きで保存され、詳細画面に移動する" do
+    sign_in_as(users(:two))
+
+    assert_difference "Cat.count", 1 do
+      post cats_url, params: { cat: { name: "しろ", sex: "メス", photo: fixture_file_upload("cat_landscape.jpg", "image/jpeg") } }
+    end
+
+    cat = Cat.order(:id).last
+    assert_redirected_to cat_path(cat)
+    assert cat.photo.attached?
+    assert_equal "cat_landscape.jpg", cat.photo.filename.to_s
+  end
+
+  test "写真を選ばなくても登録できる" do
+    sign_in_as(users(:two))
+    post cats_url, params: { cat: { name: "しろ", sex: "メス" } }
+
+    cat = Cat.order(:id).last
+    assert_redirected_to cat_path(cat)
+    assert_not cat.photo.attached?
+  end
+
+  test "画像以外のファイルを選ぶと登録されず、エラー画面にならずにメッセージと案内が出る" do
+    sign_in_as(users(:two))
+    text_file = Rack::Test::UploadedFile.new(StringIO.new("これは画像ではありません"), "text/plain", original_filename: "not_image.txt")
+
+    assert_no_difference [ "Cat.count", "ActiveStorage::Blob.count" ] do
+      post cats_url, params: { cat: { name: "しろ", sex: "メス", photo: text_file } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select ".cat-form__errors li", text: "写真はJPEG・PNG・WebPの画像を選んでください"
+    assert_select ".cat-form__hint--warning", text: "写真を選んでいた場合は、写真をもう一度選んでください"
+  end
+
+  test "写真以外の入力エラーで出し直したときも、写真をもう一度選ぶよう案内が出る" do
+    sign_in_as(users(:two))
+    post cats_url, params: { cat: { name: "", sex: "メス", photo: fixture_file_upload("cat_landscape.jpg", "image/jpeg") } }
+
+    assert_response :unprocessable_entity
+    assert_select ".cat-form__hint--warning", text: "写真を選んでいた場合は、写真をもう一度選んでください"
   end
 
   test "ログインしていないと、登録画面はログイン画面に移動する" do

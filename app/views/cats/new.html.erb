@@ -43,6 +43,18 @@
       <%= f.label :ear_cut, "耳先カットあり（不妊手術済みの印がある）" %>
     </div>
 
+    <div class="cat-form__field">
+      <%= f.label :photo, "写真（任意）", class: "cat-form__label" %>
+      <%# 受け付ける種類は Cat::PHOTO_CONTENT_TYPES にそろえる（ファイル選択の画面で画像だけが出るようにする） %>
+      <%= f.file_field :photo, accept: Cat::PHOTO_CONTENT_TYPES.join(","), class: "cat-form__input",
+                               aria: { describedby: "cat-photo-hint" } %>
+      <p id="cat-photo-hint" class="cat-form__hint">JPEG・PNG・WebPの画像を1枚、5MBまで</p>
+      <% if @cat.errors.any? %>
+        <%# ブラウザの決まりで、入力エラーで画面が出し直されると選んでいたファイルは消えるため、案内を出す %>
+        <p class="cat-form__hint cat-form__hint--warning">写真を選んでいた場合は、写真をもう一度選んでください</p>
+      <% end %>
+    </div>
+
     <%= f.submit "登録する", class: "cat-form__submit" %>
   <% end %>
 </section>

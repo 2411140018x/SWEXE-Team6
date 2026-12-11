@@ -9,10 +9,23 @@
     </ul>
   <% end %>
 
-  <div>
-    <%= f.label :cat_id, "対象の猫を選んでください" %><br>
-    <%= f.collection_select :cat_id, Cat.includes(:area).order(:name), :id,
-          ->(cat) { "#{cat.name}（#{cat.area.name}）" }, include_blank: "わからない" %>
+  <%# 猫を選ぶと、その猫の写真を横に出す（Issue #43）。名前を知らない住民でも見た目で確かめられるように %>
+  <div class="sighting-cat" data-controller="cat-photo-preview">
+    <div>
+      <%= f.label :cat_id, "対象の猫を選んでください" %><br>
+      <%# 各選択肢に写真のURLを data-photo-url で持たせる。写真の取得で N+1 にならないよう with_attached_photo でまとめて取る %>
+      <% cats = Cat.includes(:area).with_attached_photo.order(:name) %>
+      <%= f.select :cat_id,
+            cats.map { |cat| [ "#{cat.name}（#{cat.area.name}）", cat.id, { data: { photo_url: (rails_blob_path(cat.photo) if cat.photo.attached?) } } ] },
+            { include_blank: "わからない" },
+            { data: { cat_photo_preview_target: "select", action: "cat-photo-preview#update" } } %>
+    </div>
+
+    <%# 写真の欄。「わからない」のときは何も出さず、写真が無い猫は「写真なし」と出す（JavaScriptで切り替える） %>
+    <div class="sighting-cat__preview" aria-live="polite">
+      <img class="sighting-cat__photo" alt="" hidden data-cat-photo-preview-target="image">
+      <p class="sighting-cat__photo sighting-cat__photo--empty" hidden data-cat-photo-preview-target="empty">写真なし</p>
+    </div>
   </div>
 
   <div>

@@ -8,8 +8,7 @@
   <% end %>
 
   <div class="cat-detail__main">
-    <%# 写真の登録機能ができるまでは、一覧と同じ仮の枠を表示する %>
-    <div class="cat-detail__photo" aria-hidden="true">写真なし</div>
+    <%= render "cats/photo", cat: @cat, css_class: "cat-detail__photo", alt: "#{@cat.name}の写真", loading: "eager" %>
 
     <div class="cat-detail__body">
       <h1 class="cat-detail__name"><%= @cat.name %></h1>
