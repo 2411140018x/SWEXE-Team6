@@ -33,6 +33,67 @@
         </div>
       </dl>
 
+      <section class="care-logs" aria-labelledby="care-logs-title">
+        <h2 id="care-logs-title" class="care-logs__title">世話の記録</h2>
+
+        <%# 追加フォームは、この猫の地区を担当している世話人にだけ出す（ストーリー2） %>
+        <% if @cat.care_loggable_by?(Current.user) %>
+          <%= form_with model: [ @cat, @care_log ], class: "care-log-form" do |f| %>
+            <% if @care_log.errors.any? %>
+              <div class="cat-form__errors" role="alert">
+                <p>入力内容を確認してください</p>
+                <ul>
+                  <% @care_log.errors.each do |error| %>
+                    <li><%= error.message %></li>
+                  <% end %>
+                </ul>
+              </div>
+            <% end %>
+
+            <div class="care-log-form__row">
+              <div class="cat-form__field">
+                <%= f.label :kind, "種類（必須）", class: "cat-form__label" %>
+                <%= f.select :kind, CareLog::KINDS, { include_blank: "選択してください" }, class: "cat-form__input", required: true %>
+              </div>
+
+              <div class="cat-form__field">
+                <%= f.label :done_on, "実施日（必須）", class: "cat-form__label" %>
+                <%# 未来の日付は選べないようにする（サーバー側でもバリデーションで確認する） %>
+                <%= f.date_field :done_on, class: "cat-form__input", max: CareLog.today, required: true %>
+              </div>
+            </div>
+
+            <div class="cat-form__field">
+              <%= f.label :note, "メモ", class: "cat-form__label" %>
+              <%= f.text_area :note, class: "cat-form__input", rows: 3, placeholder: "例：カリカリを1皿。食欲あり" %>
+            </div>
+
+            <%= f.submit "記録を追加する", class: "cat-form__submit" %>
+          <% end %>
+        <% end %>
+
+        <% if @care_logs.present? %>
+          <ul class="care-logs__list">
+            <% @care_logs.each do |care_log| %>
+              <li class="care-log">
+                <div class="care-log__header">
+                  <time class="care-log__date" datetime="<%= care_log.done_on.iso8601 %>">
+                    <%= care_log.done_on.strftime("%Y/%m/%d") %>
+                  </time>
+                  <span class="care-log__kind"><%= care_log.kind %></span>
+                </div>
+                <%# メモは任意なので、書かれているときだけ表示する %>
+                <% if care_log.note.present? %>
+                  <p class="care-log__note"><%= care_log.note %></p>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="care-logs__empty">世話の記録はまだありません</p>
+        <% end %>
+      </section>
+
       <section class="cat-reports" aria-labelledby="cat-reports-title">
         <h2 id="cat-reports-title" class="cat-reports__title">報告</h2>
 

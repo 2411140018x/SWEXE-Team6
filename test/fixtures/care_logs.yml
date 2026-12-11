@@ -1,0 +1,9 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+# 世話人 users(:two)（担当地区 areas(:one)）が、同じ地区の cats(:one) に残した記録
+one:
+  cat: one
+  user: two
+  kind: 給餌
+  done_on: 2026-12-01
+  note: カリカリを1皿

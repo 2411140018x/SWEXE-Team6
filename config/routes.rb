@@ -2,7 +2,10 @@ Rails.application.routes.draw do
   root "home#index"
   resource :session
   resources :passwords, param: :token
-  resources :cats, only: [ :index, :show, :new, :create ]
+  resources :cats, only: [ :index, :show, :new, :create ] do
+    # 世話の記録は猫ごとに追加する（POST /cats/:cat_id/care_logs）
+    resources :care_logs, only: [ :create ]
+  end
   resources :sightings, only: [ :index, :new, :create ] do
     get :complete, on: :collection
   end

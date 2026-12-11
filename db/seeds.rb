@@ -56,4 +56,17 @@ tanaka = users["tanaka@example.com"]
   end
 end
 
-puts "地区: #{Area.count}件 / 猫: #{Cat.count}匹（写真付き #{Cat.joins(:photo_attachment).count}匹） / ユーザー: #{User.count}人 / 報告: #{Sighting.count}件"
+# 世話の記録の確認用に、世話人の中村さんが担当地区の「みけ」に残した記録を入れておく
+nakamura = users["nakamura@example.com"]
+mike = Cat.find_by!(name: "みけ", area: areas["新家中町"])
+[
+  { kind: "不妊手術", done_on: Date.new(2026, 10, 15), note: "動物病院で手術。耳先カット済み" },
+  { kind: "給餌", done_on: Date.new(2026, 12, 1), note: "カリカリを1皿。食欲あり" }
+].each do |attrs|
+  mike.care_logs.find_or_create_by!(kind: attrs[:kind], done_on: attrs[:done_on]) do |care_log|
+    care_log.user = nakamura
+    care_log.note = attrs[:note]
+  end
+end
+
+puts "地区: #{Area.count}件 / 猫: #{Cat.count}匹（写真付き #{Cat.joins(:photo_attachment).count}匹） / ユーザー: #{User.count}人 / 報告: #{Sighting.count}件 / 世話の記録: #{CareLog.count}件"

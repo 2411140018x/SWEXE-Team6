@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_025204) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_030000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -43,6 +43,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_025204) do
     t.string "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "care_logs", force: :cascade do |t|
+    t.integer "cat_id", null: false
+    t.integer "user_id"
+    t.string "kind", null: false
+    t.date "done_on", null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cat_id"], name: "index_care_logs_on_cat_id"
+    t.index ["user_id"], name: "index_care_logs_on_user_id"
   end
 
   create_table "cats", force: :cascade do |t|
@@ -94,6 +106,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_025204) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "care_logs", "cats"
+  add_foreign_key "care_logs", "users"
   add_foreign_key "cats", "areas"
   add_foreign_key "cats", "users"
   add_foreign_key "sessions", "users"
