@@ -8,6 +8,8 @@ Rails.application.routes.draw do
   end
   # 世話人用：自分の地区に届いた報告の一覧と、猫の紐づけ・対応状況の更新
   resources :area_sightings, only: [ :index, :update ]
+  # 市の職員用：地区ごとの猫の数・耳先カット率・被害報告件数の集計
+  resources :area_summaries, only: [ :index ]
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.

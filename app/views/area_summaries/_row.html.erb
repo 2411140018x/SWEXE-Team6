@@ -1,0 +1,15 @@
+<%# 集計表の1行（地区ごとの行と合計の行で共通） %>
+<tr>
+  <th scope="row"><%= row.name %></th>
+  <td><%= row.cat_count %>匹</td>
+  <td><%= row.ear_cut_count %>匹</td>
+  <td>
+    <% if row.ear_cut_rate.nil? %>
+      <%# 猫が0匹の地区は率を出せないので「—」。読み上げでは意味が伝わるようにする %>
+      <span aria-label="猫がいないため計算なし">—</span>
+    <% else %>
+      <%= number_to_percentage(row.ear_cut_rate, precision: 1) %>
+    <% end %>
+  </td>
+  <td><%= row.damage_count %>件</td>
+</tr>
