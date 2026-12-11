@@ -2,7 +2,8 @@
 # 住民用の「自分の報告一覧」（SightingsController#index）とは見る人も操作も違うので、コントローラを分けている
 class AreaSightingsController < ApplicationController
   # ログイン必須は ApplicationController の Authentication で自動的にかかる
-  before_action :require_caretaker
+  include CaretakerOnly
+  caretaker_only "地区の報告一覧"
 
   def index
     @area = Current.user.area
@@ -24,19 +25,6 @@ class AreaSightingsController < ApplicationController
   end
 
   private
-
-  def require_caretaker
-    unless Current.user.caretaker?
-      redirect_to root_path, alert: "地区の報告一覧は、世話人のアカウントで利用できます"
-      return
-    end
-
-    # 世話人なのに担当地区が入っていない（マイグレーション直後の既存アカウントなど）ときは、
-    # 「世話人ではない」と誤解されないよう、原因が分かるメッセージにする
-    return if Current.user.area.present?
-
-    redirect_to root_path, alert: "担当地区が登録されていません。市の担当者に地区の登録を依頼してください"
-  end
 
   # 世話人が変えてよいのは「どの猫か」と「対応状況」だけ（報告の内容や地区は変えさせない）
   def sighting_params
