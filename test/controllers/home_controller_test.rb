@@ -36,6 +36,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get root_url
     assert_select "main a[href=?]", area_sightings_path
     assert_select "a.site-menu__link[href=?]", area_sightings_path
+    # 猫の登録（#40）も世話人のトップとメニューに出る
+    assert_select "main a[href=?]", new_cat_path, text: "猫を登録する"
   end
 
   test "住民には地区の報告一覧が出ない" do

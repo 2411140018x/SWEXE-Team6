@@ -2,7 +2,7 @@ Rails.application.routes.draw do
   root "home#index"
   resource :session
   resources :passwords, param: :token
-  resources :cats, only: [ :index, :show ]
+  resources :cats, only: [ :index, :show, :new, :create ]
   resources :sightings, only: [ :index, :new, :create ] do
     get :complete, on: :collection
   end

@@ -130,4 +130,119 @@ class CatsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  # ===== 猫の登録（世話人用） =====
+  # users(:two) は世話人で、担当地区は areas(:one)
+
+  test "世話人には、メニューと猫台帳一覧に「猫を登録する」が出る" do
+    sign_in_as(users(:two))
+    get cats_url
+
+    assert_select "a.site-menu__link[href=?]", new_cat_path, text: "猫を登録する"
+    assert_select "a.cat-index__new-link[href=?]", new_cat_path
+  end
+
+  test "住民・未ログインのときは「猫を登録する」が出ない" do
+    get cats_url
+    assert_select "a[href=?]", new_cat_path, count: 0
+
+    sign_in_as(users(:one))
+    get cats_url
+    assert_select "a[href=?]", new_cat_path, count: 0
+  end
+
+  test "登録画面に、世話人の担当地区が表示される" do
+    sign_in_as(users(:two))
+    get new_cat_url
+
+    assert_response :success
+    assert_select "h1", "猫を登録する"
+    assert_select ".cat-form__area", text: /#{areas(:one).name}/
+    assert_select "select[name='cat[sex]'] option", text: "メス"
+  end
+
+  test "世話人が猫を登録すると、担当地区と登録者が入り、詳細画面に移動してメッセージが出る" do
+    sign_in_as(users(:two))
+
+    assert_difference "Cat.count", 1 do
+      post cats_url, params: { cat: { name: "しろ", features: "白猫・青い目", sex: "メス", ear_cut: "1" } }
+    end
+
+    cat = Cat.order(:id).last
+    assert_redirected_to cat_path(cat)
+    assert_equal "しろ", cat.name
+    assert_equal "白猫・青い目", cat.features
+    assert cat.ear_cut
+    assert_equal areas(:one), cat.area
+    assert_equal users(:two), cat.user
+
+    follow_redirect!
+    assert_match "猫を登録しました", response.body
+  end
+
+  test "送信データに別の地区や別の登録者を混ぜても、担当地区とログイン中の世話人で登録される" do
+    sign_in_as(users(:two))
+    post cats_url, params: { cat: { name: "しろ", sex: "オス", area_id: areas(:two).id, user_id: users(:one).id } }
+
+    cat = Cat.order(:id).last
+    assert_equal areas(:one), cat.area
+    assert_equal users(:two), cat.user
+  end
+
+  test "呼び名が空・性別を選んでいないと保存されず、入力内容を残してメッセージが出る" do
+    sign_in_as(users(:two))
+
+    assert_no_difference "Cat.count" do
+      post cats_url, params: { cat: { name: "", features: "黒猫", sex: "" } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select ".cat-form__errors li", text: "呼び名を入力してください"
+    assert_select ".cat-form__errors li", text: "性別を選んでください"
+    assert_select "input[name='cat[features]'][value=?]", "黒猫"
+  end
+
+  test "登録した猫は、報告フォームと地区の報告一覧の猫の選択肢に出る" do
+    sign_in_as(users(:two))
+    post cats_url, params: { cat: { name: "しろ", sex: "メス" } }
+    cat = Cat.order(:id).last
+
+    get new_sighting_url
+    assert_select "select[name='sighting[cat_id]'] option[value=?]", cat.id.to_s
+    get area_sightings_url
+    assert_select "select[name='sighting[cat_id]'] option[value=?]", cat.id.to_s
+  end
+
+  test "住民・市の職員は登録画面を開けず、送信しても登録されない" do
+    [ users(:one), users(:city) ].each do |user|
+      sign_in_as(user)
+      get new_cat_url
+      assert_redirected_to root_path
+      assert_equal "猫の登録は、世話人のアカウントで利用できます", flash[:alert]
+
+      assert_no_difference "Cat.count" do
+        post cats_url, params: { cat: { name: "しろ", sex: "メス" } }
+      end
+      assert_redirected_to root_path
+    end
+  end
+
+  test "担当地区が入っていない世話人には、地区が未登録だと分かるメッセージが出る" do
+    users(:two).update_column(:area_id, nil)
+    sign_in_as(users(:two))
+    get new_cat_url
+
+    assert_redirected_to root_path
+    assert_equal "担当地区が登録されていません。市の担当者に地区の登録を依頼してください", flash[:alert]
+  end
+
+  test "ログインしていないと、登録画面はログイン画面に移動する" do
+    get new_cat_url
+    assert_redirected_to new_session_path
+
+    assert_no_difference "Cat.count" do
+      post cats_url, params: { cat: { name: "しろ", sex: "メス" } }
+    end
+    assert_redirected_to new_session_path
+  end
 end
