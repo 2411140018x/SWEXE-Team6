@@ -602,6 +602,19 @@ a.site-menu__link:hover {
   align-items: center;
 }
 
+/* 入力欄の下の補足（写真の種類・大きさの説明など） */
+.cat-form__hint {
+  margin: 6px 0 0;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+/* 入力エラーで出し直したときの「写真をもう一度選んで」の案内 */
+.cat-form__hint--warning {
+  color: #b00020;
+  font-weight: bold;
+}
+
 .cat-form__submit {
   padding: 10px 32px;
   border: none;

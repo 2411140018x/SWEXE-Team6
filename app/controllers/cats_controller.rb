@@ -48,8 +48,8 @@ class CatsController < ApplicationController
     redirect_to root_path, alert: "担当地区が登録されていません。市の担当者に地区の登録を依頼してください"
   end
 
-  # 世話人が入力するのは猫の情報だけ。地区（area_id）や登録者（user_id）は送られてきても使わない
+  # 世話人が入力するのは猫の情報と写真だけ。地区（area_id）や登録者（user_id）は送られてきても使わない
   def cat_params
-    params.require(:cat).permit(:name, :features, :sex, :ear_cut)
+    params.require(:cat).permit(:name, :features, :sex, :ear_cut, :photo)
   end
 end

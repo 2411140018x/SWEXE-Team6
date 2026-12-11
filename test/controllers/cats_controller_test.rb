@@ -236,6 +236,62 @@ class CatsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "担当地区が登録されていません。市の担当者に地区の登録を依頼してください", flash[:alert]
   end
 
+  # ===== 登録フォームの写真（Issue #43） =====
+
+  test "登録画面に、画像だけを選べる写真の欄があり、ファイルを送れるフォームになっている" do
+    sign_in_as(users(:two))
+    get new_cat_url
+
+    assert_select "form[enctype='multipart/form-data']"
+    assert_select "input[type=file][name='cat[photo]'][accept=?]", "image/jpeg,image/png,image/webp"
+    assert_select "label[for=cat_photo]", text: "写真（任意）"
+    # 最初に開いたときは「もう一度選んで」の案内は出さない
+    assert_select ".cat-form__hint--warning", count: 0
+  end
+
+  test "写真を選んで登録すると、写真付きで保存され、詳細画面に移動する" do
+    sign_in_as(users(:two))
+
+    assert_difference "Cat.count", 1 do
+      post cats_url, params: { cat: { name: "しろ", sex: "メス", photo: fixture_file_upload("cat_landscape.jpg", "image/jpeg") } }
+    end
+
+    cat = Cat.order(:id).last
+    assert_redirected_to cat_path(cat)
+    assert cat.photo.attached?
+    assert_equal "cat_landscape.jpg", cat.photo.filename.to_s
+  end
+
+  test "写真を選ばなくても登録できる" do
+    sign_in_as(users(:two))
+    post cats_url, params: { cat: { name: "しろ", sex: "メス" } }
+
+    cat = Cat.order(:id).last
+    assert_redirected_to cat_path(cat)
+    assert_not cat.photo.attached?
+  end
+
+  test "画像以外のファイルを選ぶと登録されず、エラー画面にならずにメッセージと案内が出る" do
+    sign_in_as(users(:two))
+    text_file = Rack::Test::UploadedFile.new(StringIO.new("これは画像ではありません"), "text/plain", original_filename: "not_image.txt")
+
+    assert_no_difference [ "Cat.count", "ActiveStorage::Blob.count" ] do
+      post cats_url, params: { cat: { name: "しろ", sex: "メス", photo: text_file } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select ".cat-form__errors li", text: "写真はJPEG・PNG・WebPの画像を選んでください"
+    assert_select ".cat-form__hint--warning", text: "写真を選んでいた場合は、写真をもう一度選んでください"
+  end
+
+  test "写真以外の入力エラーで出し直したときも、写真をもう一度選ぶよう案内が出る" do
+    sign_in_as(users(:two))
+    post cats_url, params: { cat: { name: "", sex: "メス", photo: fixture_file_upload("cat_landscape.jpg", "image/jpeg") } }
+
+    assert_response :unprocessable_entity
+    assert_select ".cat-form__hint--warning", text: "写真を選んでいた場合は、写真をもう一度選んでください"
+  end
+
   test "ログインしていないと、登録画面はログイン画面に移動する" do
     get new_cat_url
     assert_redirected_to new_session_path
