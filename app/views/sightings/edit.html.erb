@@ -1,0 +1,7 @@
+<% content_for :title, "報告を編集する" %>
+
+<h1>報告を編集する</h1>
+
+<p><%= link_to "← 自分の報告一覧に戻る", sightings_path %></p>
+
+<%= render "form", sighting: @sighting, submit_label: "更新する" %>

@@ -6,7 +6,7 @@ Rails.application.routes.draw do
     # 世話の記録は猫ごとに追加する（POST /cats/:cat_id/care_logs）
     resources :care_logs, only: [ :create ]
   end
-  resources :sightings, only: [ :index, :new, :create ] do
+  resources :sightings, only: [ :index, :new, :create, :edit, :update ] do
     get :complete, on: :collection
   end
   # 世話人用：自分の地区に届いた報告の一覧と、猫の紐づけ・対応状況の更新

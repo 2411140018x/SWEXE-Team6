@@ -17,6 +17,12 @@ class Sighting < ApplicationRecord
   validates :cat, presence: { message: "選んだ猫が見つかりません" }, if: :cat_id?
   validate :cat_must_be_in_same_area
 
+  # 報告した人が内容を直せるのは、世話人がまだ確認していない（未確認の）報告だけ
+  # 確認したあとに内容が変わると、世話人の対応と話が食い違ってしまうため
+  def editable?
+    status == "未確認"
+  end
+
   private
 
   # 報告と猫の地区がずれるとデータの整合性が崩れる（地区ごとの集計もずれる）ので、
