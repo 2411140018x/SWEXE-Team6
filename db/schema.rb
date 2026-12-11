@@ -10,11 +10,23 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_060000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_030000) do
   create_table "areas", force: :cascade do |t|
     t.string "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "care_logs", force: :cascade do |t|
+    t.integer "cat_id", null: false
+    t.integer "user_id"
+    t.string "kind", null: false
+    t.date "done_on", null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cat_id"], name: "index_care_logs_on_cat_id"
+    t.index ["user_id"], name: "index_care_logs_on_user_id"
   end
 
   create_table "cats", force: :cascade do |t|
@@ -64,6 +76,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_060000) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
+  add_foreign_key "care_logs", "cats"
+  add_foreign_key "care_logs", "users"
   add_foreign_key "cats", "areas"
   add_foreign_key "cats", "users"
   add_foreign_key "sessions", "users"
