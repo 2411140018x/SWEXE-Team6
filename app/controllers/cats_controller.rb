@@ -14,6 +14,10 @@ class CatsController < ApplicationController
     @cat = Cat.find(params[:id])
     # 報告は新しい順。同じ時刻の報告があっても順番がぶれないよう id でも並べる（自分の報告一覧と同じ）
     @sightings = @cat.sightings.order(created_at: :desc, id: :desc)
+    # 世話の記録は実施日の新しい順。同じ日の記録は後から追加したものを上にする
+    @care_logs = @cat.care_logs.order(done_on: :desc, id: :desc)
+    # 追加フォームの初期値。実施日は今日（日本時間）にしておく
+    @care_log = CareLog.new(done_on: CareLog.today)
   end
 
   def new
