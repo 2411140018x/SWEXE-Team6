@@ -353,4 +353,70 @@ class CatsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to new_session_path
   end
+
+  # ===== 猫台帳一覧の検索・絞り込み（Issue #48） =====
+
+  # 答えが分かる猫だけにして確かめる
+  def setup_search_cats
+    Cat.destroy_all
+    Cat.create!(area: areas(:one), name: "みけ",     features: "三毛・しっぽが短い", sex: "メス", ear_cut: true)
+    Cat.create!(area: areas(:one), name: "くろ",     features: "黒猫・首元に白い毛", sex: "オス", ear_cut: false)
+    Cat.create!(area: areas(:two), name: "はちわれ", features: "白黒のハチワレ",     sex: "不明", ear_cut: false)
+  end
+
+  def card_names
+    css_select(".cat-card__name").map { |e| e.text.strip }
+  end
+
+  test "キーワードで絞り込むと、呼び名か特徴に含まれる猫だけがカードで出る" do
+    setup_search_cats
+    get cats_url, params: { keyword: "白" }
+
+    assert_response :success
+    assert_equal [ "くろ", "はちわれ" ], card_names
+  end
+
+  test "地区・耳先カット・性別とキーワードを組み合わせると、すべてを満たす猫だけが出る" do
+    setup_search_cats
+
+    get cats_url, params: { area_id: areas(:one).id, ear_cut: "no" }
+    assert_equal [ "くろ" ], card_names
+
+    get cats_url, params: { keyword: "白", sex: "不明" }
+    assert_equal [ "はちわれ" ], card_names
+
+    get cats_url, params: { area_id: areas(:two).id, ear_cut: "yes" }
+    assert_equal [], card_names
+  end
+
+  test "条件を何も指定しない・空のまま検索すると、すべての猫が出る" do
+    setup_search_cats
+    get cats_url, params: { keyword: "", area_id: "", ear_cut: "", sex: "" }
+
+    assert_equal [ "みけ", "くろ", "はちわれ" ], card_names
+  end
+
+  test "存在しない地区や決まっていない値、配列をURLに入れても500にならない" do
+    setup_search_cats
+
+    get cats_url, params: { area_id: "999999" }
+    assert_response :success
+    assert_equal [], card_names
+
+    get cats_url, params: { area_id: "abc", ear_cut: "abc", sex: "雄" }
+    assert_response :success
+    assert_equal 3, card_names.size, "決まっていない値は無視して、全部の猫を出す"
+
+    get cats_url, params: { keyword: [ "a", "b" ], sex: { x: "1" } }
+    assert_response :success
+    assert_equal 3, card_names.size, "配列やハッシュの値は受け取らない"
+  end
+
+  test "ログインしていなくても検索できる" do
+    setup_search_cats
+    get cats_url, params: { keyword: "三毛" }
+
+    assert_response :success
+    assert_equal [ "みけ" ], card_names
+  end
 end

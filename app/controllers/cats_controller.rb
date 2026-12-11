@@ -5,9 +5,15 @@ class CatsController < ApplicationController
   include CaretakerOnly
   caretaker_only "猫の登録", only: [ :new, :create ]
 
+  # 検索・絞り込みで受け取るURLの項目（Issue #48）
+  SEARCH_KEYS = %i[keyword area_id ear_cut sex].freeze
+
   def index
+    # 検索の条件は画面のフォームにも入れ直すので、@search に取っておく
+    @search = search_params
+    # 絞り込みの中身は Cat.search にまとめてある。ここでは条件を渡すだけにする
     # カードに地区名と写真を表示するので、N+1にならないよう地区と写真もまとめて取得する
-    @cats = Cat.includes(:area).with_attached_photo.order(:id)
+    @cats = Cat.search(**@search).includes(:area).with_attached_photo.order(:id)
   end
 
   def show
@@ -40,6 +46,12 @@ class CatsController < ApplicationController
   end
 
   private
+
+  # 検索の条件。決まった4つの項目の、文字の値だけを受け取る
+  # （?keyword[]=a のような配列やハッシュは permit が落とすので、500にならない）
+  def search_params
+    params.slice(*SEARCH_KEYS).permit(*SEARCH_KEYS).to_h.symbolize_keys
+  end
 
   # 世話人が入力するのは猫の情報と写真だけ。地区（area_id）や登録者（user_id）は送られてきても使わない
   def cat_params
