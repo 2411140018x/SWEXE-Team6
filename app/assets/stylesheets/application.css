@@ -334,6 +334,8 @@ a.site-menu__link:hover {
 
 .cat-reports__list {
   display: grid;
+  /* 列幅を枠に合わせる（指定しないと、改行できない長い英数字に合わせて列が広がり、画面が横にはみ出す） */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin: 0;
   padding: 0;
@@ -351,6 +353,8 @@ a.site-menu__link:hover {
 
 .cat-report__description {
   margin: 4px 0 0;
+  /* URL や長い英数字も、枠の端で折り返す */
+  overflow-wrap: anywhere;
 }
 
 .cat-reports__empty {
@@ -384,6 +388,8 @@ a.site-menu__link:hover {
 
 .care-logs__list {
   display: grid;
+  /* 報告の欄と同じく、長い英数字のメモで横にはみ出さないよう列幅を枠に合わせる */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin: 0;
   padding: 0;
@@ -412,6 +418,7 @@ a.site-menu__link:hover {
 .care-log__note {
   margin: 4px 0 0;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .care-logs__empty {
