@@ -644,3 +644,35 @@ a.site-menu__link:hover {
     padding: 24px 16px;
   }
 }
+
+/* ===== 報告フォームの猫の写真（Issue #43） ===== */
+/* 猫を選ぶ欄と写真を横に並べる。写真は一覧・詳細と同じく正方形に収める */
+.sighting-cat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-start;
+  margin: 0 0 16px;
+}
+
+.sighting-cat__photo {
+  width: 160px;
+  aspect-ratio: 1 / 1;
+  margin: 0;
+  border-radius: 16px;
+  object-fit: cover;
+}
+
+/* hidden 属性が付いているときは、上の指定より優先して隠す */
+.sighting-cat__photo[hidden] {
+  display: none;
+}
+
+.sighting-cat__photo--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #c8d0db;
+  color: #5b6472;
+  font-size: 0.875rem;
+}
