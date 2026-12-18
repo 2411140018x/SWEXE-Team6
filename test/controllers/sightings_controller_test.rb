@@ -263,6 +263,42 @@ class SightingsControllerTest < ActionDispatch::IntegrationTest
     { cat_id: cats(:one).id, area_id: areas(:one).id, kind: "ふん尿", description: "庭にふんがあった" }.merge(extra)
   end
 
+  test "写真：自分の報告一覧で、写真のある報告だけ報告内容の下に写真が出て、押すと大きい写真が開く" do
+    sightings(:one).photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    @user.sightings.create!(area: areas(:one), kind: "目撃", description: "写真なしの報告")
+    sign_in_as(@user)
+    get sightings_url
+
+    assert_select "td", text: /庭にふんがあった/ do
+      assert_select "a.sighting-photo[target=_blank] img.sighting-photo__image"
+    end
+    assert_select "td", text: /写真なしの報告/ do
+      assert_select ".sighting-photo", 0
+    end
+  end
+
+  test "写真：自分の報告一覧は、報告が増えても写真の取得でSQLの回数が増えない（N+1にならない）" do
+    sightings(:one).photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    sign_in_as(@user)
+    count_queries = lambda do
+      queries = 0
+      counter = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get sightings_url }
+      queries
+    end
+    count_queries.call # 1回目は準備の読み込みが入るので数えない
+
+    before = count_queries.call
+    2.times do |i|
+      s = @user.sightings.create!(area: areas(:one), kind: "目撃", description: "写真付き#{i}")
+      s.photo.attach(io: file_fixture("cat_portrait.jpg").open, filename: "cat_portrait.jpg")
+    end
+    after = count_queries.call
+
+    assert_select ".sighting-photo", 3
+    assert_equal before, after
+  end
+
   test "写真：新規の報告フォームに、画像だけを選べる写真の欄と注意書きがあり、「写真を外す」は出ない" do
     sign_in_as(@user)
     get new_sighting_url

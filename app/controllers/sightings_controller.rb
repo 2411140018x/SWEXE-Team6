@@ -6,8 +6,8 @@ class SightingsController < ApplicationController
   before_action :set_editable_sighting, only: [ :edit, :update ]
 
   def index
-    # 自分の報告だけを新しい順に表示する。猫と地区の名前を出すので N+1 にならないようまとめて取得する
-    @sightings = Current.user.sightings.includes(:cat, :area).order(created_at: :desc, id: :desc)
+    # 自分の報告だけを新しい順に表示する。猫と地区の名前、報告の写真を出すので N+1 にならないようまとめて取得する
+    @sightings = Current.user.sightings.includes(:cat, :area).with_attached_photo.order(created_at: :desc, id: :desc)
   end
 
   def new

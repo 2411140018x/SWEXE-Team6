@@ -27,7 +27,11 @@
             <%# DB は UTC で保存されているので、日本時間に直して表示する（自分の報告一覧と同じ） %>
             <td><%= sighting.created_at.in_time_zone("Asia/Tokyo").strftime("%Y/%m/%d %H:%M") %></td>
             <td><%= sighting.kind %></td>
-            <td><%= sighting.description %></td>
+            <%# 写真は報告内容の下に出す（世話人が写真を見て猫の紐づけや対応を判断できるように。Issue #51） %>
+            <td>
+              <%= sighting.description %>
+              <%= render "sightings/photo", sighting: sighting %>
+            </td>
             <td>
               <span class="status-badge <%= sighting_status_badge_class(sighting.status) %>"><%= sighting.status %></span>
               <div class="area-sightings__cat">猫：<%= sighting.cat&.name || "未設定" %></div>

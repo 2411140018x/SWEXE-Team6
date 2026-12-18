@@ -110,6 +110,7 @@
                   <span class="cat-report__kind"><%= sighting.kind %></span>
                 </div>
                 <p class="cat-report__description"><%= sighting.description %></p>
+                <%= render "sightings/photo", sighting: sighting %>
               </li>
             <% end %>
           </ul>

@@ -1,0 +1,12 @@
+<%#
+  報告の写真（自分の報告一覧・地区の報告一覧・各猫詳細の報告の欄で共通。Issue #51）
+    sighting: 表示する報告
+  写真を小さく出し、押すと大きい写真が新しいタブで開く。写真が無い報告は何も出さない
+%>
+<% if sighting.photo.attached? %>
+  <%= link_to rails_blob_path(sighting.photo, disposition: "inline"), class: "sighting-photo", target: "_blank", rel: "noopener",
+              aria: { label: "報告の写真を大きく見る（新しいタブで開きます）" } do %>
+    <%# リンクに読み上げ用の名前を付けているので、写真の alt は空にして同じことを2回読ませない %>
+    <%= image_tag sighting.photo, alt: "", class: "sighting-photo__image", loading: "lazy" %>
+  <% end %>
+<% end %>

@@ -775,3 +775,31 @@ a.site-menu__link:hover {
   border-radius: 12px;
   object-fit: cover;
 }
+
+/* ===== 一覧に出す報告の写真（Issue #51） ===== */
+/* 自分の報告一覧・地区の報告一覧・各猫詳細の報告の欄で共通。小さく出し、押すと大きい写真が開く */
+/* 文章の横に並ぶと読みにくいので、文章の下に出す（リンクの範囲は写真の大きさだけにする） */
+.sighting-photo {
+  display: block;
+  width: fit-content;
+  margin: 6px 0 0;
+  border-radius: 8px;
+}
+
+.sighting-photo__image {
+  display: block;
+  width: 80px;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.sighting-photo:hover .sighting-photo__image {
+  opacity: 0.8;
+}
+
+/* キーボードで選んだときに分かるようにする */
+.sighting-photo:focus-visible {
+  outline: 3px solid #e8935a;
+  outline-offset: 2px;
+}

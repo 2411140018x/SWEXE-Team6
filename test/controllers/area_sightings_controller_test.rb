@@ -178,4 +178,48 @@ class AreaSightingsControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_match "担当地区が登録されていません", response.body
   end
+
+  # ===== 報告の写真（Issue #51） =====
+
+  test "写真：写真のある報告は、報告内容の下に写真が小さく出て、押すと大きい写真が新しいタブで開く" do
+    sightings(:one).photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    sign_in_as(@caretaker)
+    get area_sightings_url
+
+    assert_select "##{ActionView::RecordIdentifier.dom_id(sightings(:one))}" do
+      assert_select "a.sighting-photo[target=_blank][rel=noopener][aria-label=?]", "報告の写真を大きく見る（新しいタブで開きます）" do
+        assert_select "img.sighting-photo__image[alt='']"
+      end
+    end
+  end
+
+  test "写真：写真の無い報告には、写真は出ない" do
+    sign_in_as(@caretaker)
+    get area_sightings_url
+
+    assert_response :success
+    assert_select ".sighting-photo", 0
+  end
+
+  test "写真：報告が増えても、写真の取得でSQLの回数が増えない（N+1にならない）" do
+    sightings(:one).photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    sign_in_as(@caretaker)
+    count_queries = lambda do
+      queries = 0
+      counter = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get area_sightings_url }
+      queries
+    end
+    count_queries.call # 1回目は準備の読み込みが入るので数えない
+
+    before = count_queries.call
+    2.times do |i|
+      s = users(:one).sightings.create!(area: areas(:one), kind: "目撃", description: "写真付き#{i}")
+      s.photo.attach(io: file_fixture("cat_portrait.jpg").open, filename: "cat_portrait.jpg")
+    end
+    after = count_queries.call
+
+    assert_select ".sighting-photo", 3
+    assert_equal before, after
+  end
 end
