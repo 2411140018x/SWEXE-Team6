@@ -21,4 +21,15 @@ class UserTest < ActiveSupport::TestCase
     assert_not users(:city).can_report?
     assert users(:city).city_staff?
   end
+
+  test "世話人は担当地区が必須で、住民・市の職員は地区なしでも保存できる" do
+    user = User.new(email_address: "caretaker@example.com", password: "password", role: "世話人")
+    assert_not user.valid?
+    assert_includes user.errors[:area], "世話人は担当地区を選んでください"
+
+    user.area = areas(:one)
+    assert user.valid?
+
+    assert User.new(email_address: "staff@example.com", password: "password", role: "市の職員").valid?
+  end
 end

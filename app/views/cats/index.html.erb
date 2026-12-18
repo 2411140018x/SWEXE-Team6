@@ -3,15 +3,61 @@
 <section class="cat-index">
   <h1 class="cat-index__title">猫台帳一覧</h1>
 
+  <%# 猫を登録できるのは世話人だけ（未ログインでも見られる画面なので authenticated? で確認する） %>
+  <% if authenticated? && Current.user.caretaker? %>
+    <p class="cat-index__new"><%= link_to "＋ 猫を登録する", new_cat_path, class: "cat-index__new-link" %></p>
+  <% end %>
+
+  <%# 検索・絞り込み（Issue #48）。結果のURLを共有・ブックマークできるよう GET で送る %>
+  <%# role="search" で、読み上げソフトに「検索の場所」と伝える（form_with では html: の中に書く） %>
+  <%= form_with url: cats_path, method: :get, class: "cat-search", html: { role: "search", aria: { label: "猫を探す" } } do %>
+    <div class="cat-search__fields">
+      <div class="cat-search__field">
+        <%= label_tag :keyword, "キーワード", class: "cat-search__label" %>
+        <%= search_field_tag :keyword, @search[:keyword], class: "cat-search__input", placeholder: "呼び名・特徴で検索" %>
+      </div>
+      <div class="cat-search__field">
+        <%= label_tag :area_id, "地区", class: "cat-search__label" %>
+        <%= select_tag :area_id, options_from_collection_for_select(Area.order(:id), :id, :name, @search[:area_id]),
+                       include_blank: "指定なし", class: "cat-search__input" %>
+      </div>
+      <div class="cat-search__field">
+        <%= label_tag :ear_cut, "耳先カット", class: "cat-search__label" %>
+        <%= select_tag :ear_cut, options_for_select(Cat::EAR_CUT_FILTERS, @search[:ear_cut]),
+                       include_blank: "指定なし", class: "cat-search__input" %>
+      </div>
+      <div class="cat-search__field">
+        <%= label_tag :sex, "性別", class: "cat-search__label" %>
+        <%= select_tag :sex, options_for_select(Cat::SEXES, @search[:sex]),
+                       include_blank: "指定なし", class: "cat-search__input" %>
+      </div>
+    </div>
+    <%# name: nil にして、ボタンの文字が URL に入らないようにする %>
+    <%= button_tag type: "submit", name: nil, class: "cat-search__submit" do %>
+      <span aria-hidden="true">🔍</span> 絞り込み検索
+    <% end %>
+  <% end %>
+
+  <%# 何か条件を入れて検索したときだけ、件数と「条件をクリア」を出す %>
+  <% searching = @search.values.any?(&:present?) %>
+
   <%# present? で一度だけ読み込み、件数確認と一覧表示で同じ結果を使う %>
+  <% if searching %>
+    <div class="cat-search__result" aria-live="polite">
+      <p class="cat-search__count">
+        <%= @cats.present? ? "#{@cats.size}匹見つかりました" : "条件に合う猫はいません" %>
+      </p>
+      <%= link_to "条件をクリア", cats_path, class: "cat-search__clear" %>
+    </div>
+  <% end %>
+
   <% if @cats.present? %>
     <ul class="cat-list">
       <% @cats.each do |cat| %>
         <li class="cat-card">
           <%# カード全体を押せるように、中身ごと詳細画面へのリンクにする %>
           <%= link_to cat_path(cat), class: "cat-card__link" do %>
-            <%# 写真の登録機能ができるまでは仮の枠を表示する %>
-            <div class="cat-card__photo" aria-hidden="true">写真なし</div>
+            <%= render "cats/photo", cat: cat, css_class: "cat-card__photo", alt: "" %>
             <p class="cat-card__name"><%= cat.name %></p>
             <dl class="cat-card__info">
               <div>
@@ -27,7 +73,8 @@
         </li>
       <% end %>
     </ul>
-  <% else %>
+  <% elsif !searching %>
+    <%# 検索で0匹のときは上の「条件に合う猫はいません」を出すので、ここでは何も条件が無いときだけ出す %>
     <p class="cat-index__empty">登録された猫はいません</p>
   <% end %>
 </section>

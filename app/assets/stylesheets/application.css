@@ -217,6 +217,15 @@ a.site-menu__link:hover {
   font-size: 0.875rem;
 }
 
+/* 写真があるときは、縦長・横長でもゆがませず、正方形の枠に合わせて切り取る */
+.cat-card__photo--image,
+.cat-detail__photo--image {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
 .cat-card__name {
   margin: 12px 0 4px;
   font-size: 1.125rem;
@@ -325,6 +334,8 @@ a.site-menu__link:hover {
 
 .cat-reports__list {
   display: grid;
+  /* 列幅を枠に合わせる（指定しないと、改行できない長い英数字に合わせて列が広がり、画面が横にはみ出す） */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin: 0;
   padding: 0;
@@ -342,9 +353,75 @@ a.site-menu__link:hover {
 
 .cat-report__description {
   margin: 4px 0 0;
+  /* URL や長い英数字も、枠の端で折り返す */
+  overflow-wrap: anywhere;
 }
 
 .cat-reports__empty {
+  color: #666;
+}
+
+/* ===== 世話の記録（猫の詳細画面） ===== */
+.care-logs {
+  margin-top: 32px;
+}
+
+.care-logs__title {
+  margin: 0 0 12px;
+  font-size: 1.125rem;
+}
+
+.care-log-form {
+  margin: 0 0 20px;
+  padding: 16px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  background: #fffaf6;
+}
+
+/* 種類と実施日は横に並べる（スマホでは縦に並ぶ） */
+.care-log-form__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0 16px;
+}
+
+.care-logs__list {
+  display: grid;
+  /* 報告の欄と同じく、長い英数字のメモで横にはみ出さないよう列幅を枠に合わせる */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.care-log__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: #555;
+  font-size: 0.875rem;
+}
+
+.care-log__kind {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #e6f0e1;
+  color: #2f6b1c;
+  font-size: 0.75rem;
+}
+
+/* メモの改行をそのまま表示する */
+.care-log__note {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.care-logs__empty {
   color: #666;
 }
 
@@ -388,5 +465,427 @@ a.site-menu__link:hover {
 
   .cat-detail__name {
     font-size: 1.5rem;
+  }
+}
+
+/* ===== 地区ごとの集計 ===== */
+.area-summary {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  color: #333;
+}
+
+.area-summary__title {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+}
+
+.area-summary__note {
+  margin: 0 0 24px;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+/* 画面が狭いときは、この枠の中だけ横にスクロールする（ページ全体は横に広がらない） */
+.area-summary__table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e5ddd3;
+  border-radius: 12px;
+  background: #fff;
+}
+
+/* キーボードでスクロール用の枠を選んだときに分かるようにする */
+.area-summary__table-wrap:focus-visible {
+  outline: 3px solid #e8935a;
+  outline-offset: 2px;
+}
+
+.area-summary__table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.area-summary__table th,
+.area-summary__table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+  text-align: right;
+  /* 数字の桁がそろうよう、数字の幅を等しくする */
+  font-variant-numeric: tabular-nums;
+}
+
+/* 1列目（地区名・合計）は左寄せ、数字の列は比べやすいよう右寄せ */
+.area-summary__table th:first-child {
+  text-align: left;
+}
+
+.area-summary__table thead th {
+  background: #fff6e8;
+  color: #555;
+  font-size: 0.875rem;
+}
+
+.area-summary__table tbody tr:last-child th,
+.area-summary__table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* 合計の行は太字にし、上に線を引いて地区の行と分ける */
+.area-summary__table tfoot th,
+.area-summary__table tfoot td {
+  border-top: 2px solid #e5ddd3;
+  border-bottom: none;
+  background: #fafafa;
+  font-weight: bold;
+}
+
+@media (max-width: 600px) {
+  .area-summary {
+    padding: 24px 16px;
+  }
+
+  .area-summary__table th,
+  .area-summary__table td {
+    padding: 10px 12px;
+  }
+}
+
+/* 地区の報告一覧（世話人用） */
+.area-sightings {
+  padding: 24px;
+}
+
+.area-sightings__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.area-sightings__table th,
+.area-sightings__table td {
+  padding: 8px;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+  vertical-align: top;
+}
+
+.area-sightings__cat {
+  margin-top: 4px;
+  font-size: 0.875rem;
+}
+
+.area-sightings__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.flash--notice {
+  color: #2f6b1c;
+}
+
+.flash--alert {
+  color: #b00020;
+}
+
+/* スマホ（600px以下）では表を横にスクロールできるようにする */
+@media (max-width: 600px) {
+  .area-sightings {
+    padding: 16px;
+    overflow-x: auto;
+  }
+}
+
+/* ===== 猫の登録（世話人用） ===== */
+.cat-index__new {
+  margin: -8px 0 24px;
+}
+
+.cat-index__new-link {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: #e8935a;
+  color: #fff;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.cat-index__new-link:hover {
+  background: #d47d44;
+}
+
+.cat-form {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  color: #333;
+}
+
+.cat-form__title {
+  margin: 0 0 24px;
+  font-size: 1.5rem;
+}
+
+.cat-form__errors {
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  border: 1px solid #f1b5b5;
+  border-radius: 8px;
+  background: #fff3f3;
+  color: #b00020;
+}
+
+.cat-form__errors p {
+  margin: 0 0 4px;
+  font-weight: bold;
+}
+
+.cat-form__errors ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+
+.cat-form__field {
+  margin: 0 0 20px;
+}
+
+.cat-form__label {
+  display: block;
+  margin: 0 0 6px;
+  font-weight: bold;
+}
+
+.cat-form__area {
+  margin: 0;
+}
+
+/* スマホでも入力しやすいよう、入力欄は横幅いっぱいにする */
+.cat-form__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.cat-form__field--check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* 入力欄の下の補足（写真の種類・大きさの説明など） */
+.cat-form__hint {
+  margin: 6px 0 0;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+/* 入力エラーで出し直したときの「写真をもう一度選んで」の案内 */
+.cat-form__hint--warning {
+  color: #b00020;
+  font-weight: bold;
+}
+
+.cat-form__submit {
+  padding: 10px 32px;
+  border: none;
+  border-radius: 8px;
+  background: #e8935a;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.cat-form__submit:hover {
+  background: #d47d44;
+}
+
+@media (max-width: 600px) {
+  .cat-form {
+    padding: 24px 16px;
+  }
+}
+
+/* ===== 報告フォームの猫の写真（Issue #43） ===== */
+/* 猫を選ぶ欄と写真を横に並べる。写真は一覧・詳細と同じく正方形に収める */
+.sighting-cat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-start;
+  margin: 0 0 16px;
+}
+
+.sighting-cat__photo {
+  width: 160px;
+  aspect-ratio: 1 / 1;
+  margin: 0;
+  border-radius: 16px;
+  object-fit: cover;
+}
+
+/* hidden 属性が付いているときは、上の指定より優先して隠す */
+.sighting-cat__photo[hidden] {
+  display: none;
+}
+
+.sighting-cat__photo--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #c8d0db;
+  color: #5b6472;
+  font-size: 0.875rem;
+}
+
+/* ===== 報告フォームの写真の欄（Issue #52） ===== */
+.sighting-photo-field {
+  margin: 12px 0 16px;
+}
+
+.sighting-photo-field__hint {
+  margin: 4px 0 0;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+/* 入力エラーで出し直したときの「写真をもう一度選んで」の案内（猫の登録フォームと同じ色） */
+.sighting-photo-field__hint--warning {
+  color: #b00020;
+  font-weight: bold;
+}
+
+/* 編集のときの「今の写真」と「写真を外す」 */
+.sighting-photo-field__current {
+  margin: 4px 0 8px;
+}
+
+.sighting-photo-field__current-image {
+  display: block;
+  width: 120px;
+  aspect-ratio: 1 / 1;
+  margin: 0 0 4px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+/* ===== 一覧に出す報告の写真（Issue #52） ===== */
+/* 自分の報告一覧・地区の報告一覧・各猫詳細の報告の欄で共通。小さく出し、押すと大きい写真が開く */
+/* 文章の横に並ぶと読みにくいので、文章の下に出す（リンクの範囲は写真の大きさだけにする） */
+.sighting-photo {
+  display: block;
+  width: fit-content;
+  margin: 6px 0 0;
+  border-radius: 8px;
+}
+
+.sighting-photo__image {
+  display: block;
+  width: 80px;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.sighting-photo:hover .sighting-photo__image {
+  opacity: 0.8;
+}
+
+/* キーボードで選んだときに分かるようにする */
+.sighting-photo:focus-visible {
+  outline: 3px solid #e8935a;
+  outline-offset: 2px;
+}
+
+/* ===== 猫台帳一覧の検索・絞り込み（Issue #48） ===== */
+.cat-search {
+  margin: 0 0 24px;
+  padding: 16px;
+  border: 1px solid #e5ddd3;
+  border-radius: 12px;
+  background: #fff;
+}
+
+/* PCでは横一列。キーワード欄は広めにして、プルダウン3つは同じ幅にする */
+.cat-search__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0 0 12px;
+}
+
+.cat-search__label {
+  display: block;
+  margin: 0 0 6px;
+  color: #555;
+  font-size: 0.875rem;
+  font-weight: bold;
+}
+
+/* 登録フォームの入力欄（.cat-form__input）とそろえる */
+.cat-search__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 1rem;
+}
+
+/* 検索ボタンは入力欄の下に横幅いっぱい */
+.cat-search__submit {
+  width: 100%;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #e8935a;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.cat-search__submit:hover {
+  background: #d47d44;
+}
+
+/* キーボードで選んだときに分かるようにする */
+.cat-search__input:focus-visible,
+.cat-search__submit:focus-visible {
+  outline: 3px solid #e8935a;
+  outline-offset: 2px;
+}
+
+/* 「〇匹見つかりました」と「条件をクリア」を左右に並べる */
+.cat-search__result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 16px;
+}
+
+.cat-search__count {
+  margin: 0;
+  font-weight: bold;
+}
+
+.cat-search__clear {
+  color: #555;
+}
+
+/* スマホ（600px以下）では縦に並べる */
+@media (max-width: 600px) {
+  .cat-search__fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

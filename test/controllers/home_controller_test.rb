@@ -26,6 +26,23 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get root_url
     assert_select "h1", "市の職員用トップ"
     assert_select "a[href=?]", new_sighting_path, count: 0
-    assert_select ".site-menu__link--disabled", text: /地区ごとの集計/
+    # 地区ごとの集計（#38）ができたので、準備中ではなく集計画面へのリンクとして出る
+    assert_select "a.site-menu__link[href=?]", area_summaries_path, text: "地区ごとの集計"
+    assert_select "main a[href=?]", area_summaries_path, text: "地区ごとの集計を見る"
+  end
+
+  test "世話人でログインすると、トップとメニューに地区の報告一覧が出る" do
+    sign_in_as(users(:two))
+    get root_url
+    assert_select "main a[href=?]", area_sightings_path
+    assert_select "a.site-menu__link[href=?]", area_sightings_path
+    # 猫の登録（#40）も世話人のトップとメニューに出る
+    assert_select "main a[href=?]", new_cat_path, text: "猫を登録する"
+  end
+
+  test "住民には地区の報告一覧が出ない" do
+    sign_in_as(users(:one))
+    get root_url
+    assert_select "a[href=?]", area_sightings_path, count: 0
   end
 end

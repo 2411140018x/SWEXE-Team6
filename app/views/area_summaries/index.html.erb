@@ -1,0 +1,29 @@
+<% content_for :title, "地区ごとの集計" %>
+
+<section class="area-summary">
+  <h1 class="area-summary__title">地区ごとの集計</h1>
+  <p class="area-summary__note">被害報告件数は、報告のうち「目撃」を除いた件数（ふん尿・庭荒らし・鳴き声・その他）です。</p>
+
+  <%# スマホでは表の部分だけ横にスクロールする。キーボードでもスクロールできるよう tabindex を付ける %>
+  <div class="area-summary__table-wrap" role="region" aria-label="地区ごとの集計表" tabindex="0">
+    <table class="area-summary__table">
+      <thead>
+        <tr>
+          <th scope="col">地区名</th>
+          <th scope="col">登録猫数</th>
+          <th scope="col">耳先カット済み数</th>
+          <th scope="col">耳先カット率</th>
+          <th scope="col">被害報告件数</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @rows.each do |row| %>
+          <%= render "row", row: row %>
+        <% end %>
+      </tbody>
+      <tfoot>
+        <%= render "row", row: @total %>
+      </tfoot>
+    </table>
+  </div>
+</section>
