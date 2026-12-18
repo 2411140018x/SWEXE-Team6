@@ -43,6 +43,38 @@ class SightingsControllerTest < ActionDispatch::IntegrationTest
     assert_match "報告内容を記入してください", response.body
   end
 
+  # ===== 猫を選んだときの写真（Issue #43） =====
+
+  test "猫の選択肢に、写真がある猫だけ写真のURLが付き、写真を出す欄がある" do
+    cats(:one).photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    sign_in_as(@user)
+    get new_sighting_url
+
+    assert_select "[data-controller='cat-photo-preview']" do
+      assert_select "select[name='sighting[cat_id]'][data-cat-photo-preview-target=select][data-action=?]", "cat-photo-preview#update"
+      assert_select "option[value='']", text: "わからない"
+      assert_select "option[value=?][data-photo-url]", cats(:one).id.to_s
+      assert_select "option[value=?]:not([data-photo-url])", cats(:two).id.to_s
+      # 最初は「わからない」なので、写真も「写真なし」も隠しておく（JavaScriptで切り替える）
+      assert_select "img[data-cat-photo-preview-target=image][hidden]"
+      assert_select "[data-cat-photo-preview-target=empty][hidden]", text: "写真なし"
+    end
+
+    # data-photo-url は、その猫の写真を表示できるURLになっている
+    url = css_select("option[value='#{cats(:one).id}']").first["data-photo-url"]
+    get url
+    assert_response :redirect
+  end
+
+  test "入力エラーで出し直したときも、選んでいた猫が選ばれたままになる（写真もそれに合わせて出る）" do
+    cats(:one).photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    sign_in_as(@user)
+    post sightings_url, params: { sighting: { cat_id: cats(:one).id, kind: "", description: "" } }
+
+    assert_response :unprocessable_entity
+    assert_select "option[value=?][selected][data-photo-url]", cats(:one).id.to_s
+  end
+
   test "申請完了画面を表示できる" do
     sign_in_as(@user)
     get complete_sightings_url

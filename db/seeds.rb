@@ -4,18 +4,26 @@ areas = %w[新家中町 西堤学園町 新庄].index_with do |name|
   Area.find_or_create_by!(name: name)
 end
 
+# photo は db/seeds/images/ にある写真（Wikimedia Commons の CC0 の写真。Issue #43）
 cats = [
-  { area: "新家中町",   name: "みけ",     features: "三毛・しっぽが短い",     sex: "メス", ear_cut: true },
-  { area: "新家中町",   name: "くろ",     features: "黒猫・首元に白い毛",     sex: "オス", ear_cut: false },
-  { area: "西堤学園町", name: "はちわれ", features: "白黒のハチワレ",         sex: "不明", ear_cut: false },
-  { area: "新庄",       name: "きじ",     features: "キジトラ・左耳が小さい", sex: "オス", ear_cut: true }
+  { area: "新家中町",   name: "みけ",     features: "三毛・しっぽが短い",     sex: "メス", ear_cut: true,  photo: "mike.jpg" },
+  { area: "新家中町",   name: "くろ",     features: "黒猫・首元に白い毛",     sex: "オス", ear_cut: false, photo: "kuro.jpg" },
+  { area: "西堤学園町", name: "はちわれ", features: "白黒のハチワレ",         sex: "不明", ear_cut: false, photo: "hachiware.jpg" },
+  { area: "新庄",       name: "きじ",     features: "キジトラ・左耳が小さい", sex: "オス", ear_cut: true,  photo: "kiji.jpg" }
 ]
 
 cats.each do |attrs|
-  Cat.find_or_create_by!(name: attrs[:name], area: areas[attrs[:area]]) do |cat|
-    cat.features = attrs[:features]
-    cat.sex = attrs[:sex]
-    cat.ear_cut = attrs[:ear_cut]
+  cat = Cat.find_or_create_by!(name: attrs[:name], area: areas[attrs[:area]]) do |new_cat|
+    new_cat.features = attrs[:features]
+    new_cat.sex = attrs[:sex]
+    new_cat.ear_cut = attrs[:ear_cut]
+  end
+
+  # 写真がまだ無い猫にだけ付ける（何度実行しても写真が増えたり、画面で付け替えた写真を上書きしたりしない）
+  next if cat.photo.attached?
+
+  File.open(Rails.root.join("db/seeds/images", attrs[:photo]), "rb") do |file|
+    cat.photo.attach(io: file, filename: attrs[:photo])
   end
 end
 
@@ -61,4 +69,4 @@ mike = Cat.find_by!(name: "みけ", area: areas["新家中町"])
   end
 end
 
-puts "地区: #{Area.count}件 / 猫: #{Cat.count}匹 / ユーザー: #{User.count}人 / 報告: #{Sighting.count}件 / 世話の記録: #{CareLog.count}件"
+puts "地区: #{Area.count}件 / 猫: #{Cat.count}匹（写真付き #{Cat.joins(:photo_attachment).count}匹） / ユーザー: #{User.count}人 / 報告: #{Sighting.count}件 / 世話の記録: #{CareLog.count}件"
