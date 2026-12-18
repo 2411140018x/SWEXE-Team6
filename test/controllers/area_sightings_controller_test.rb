@@ -65,6 +65,37 @@ class AreaSightingsControllerTest < ActionDispatch::IntegrationTest
     assert_match "報告を更新しました", response.body
   end
 
+  test "未確認のまま猫を紐づけると、対応状況は自動で確認済になり、報告者は編集できなくなる" do
+    sighting = sightings(:one)
+    sighting.update!(cat: nil)
+    sign_in_as(@caretaker)
+
+    patch area_sighting_url(sighting), params: { sighting: { cat_id: cats(:one).id, status: "未確認" } }
+
+    sighting.reload
+    assert_equal cats(:one), sighting.cat
+    assert_equal "確認済", sighting.status
+    assert_not sighting.editable?
+
+    # 報告者（住民）が猫を外して地区を変えようとしても、編集できない
+    sign_in_as(users(:one))
+    patch sighting_url(sighting), params: { sighting: { cat_id: "", area_id: areas(:two).id, kind: "目撃", description: "書き換え" } }
+    assert_redirected_to sightings_path
+    assert_equal areas(:one), sighting.reload.area
+  end
+
+  test "猫を変えずに更新したときや、猫を外したときは、未確認のままにできる" do
+    sign_in_as(@caretaker)
+
+    # sightings(:one) は報告者が最初から cats(:one) を選んでいる報告
+    patch area_sighting_url(sightings(:one)), params: { sighting: { cat_id: cats(:one).id, status: "未確認" } }
+    assert_equal "未確認", sightings(:one).reload.status
+
+    patch area_sighting_url(sightings(:one)), params: { sighting: { cat_id: "", status: "未確認" } }
+    assert_nil sightings(:one).reload.cat
+    assert_equal "未確認", sightings(:one).status
+  end
+
   test "猫の紐づけを外して未設定に戻せる" do
     sign_in_as(@caretaker)
     patch area_sighting_url(sightings(:one)), params: { sighting: { cat_id: "", status: "対応済" } }

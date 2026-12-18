@@ -2,6 +2,8 @@ class SightingsController < ApplicationController
   # ログイン必須は ApplicationController の Authentication で自動的にかかる
   # そのうえで、報告の機能は住民・世話人だけが使える（市の職員は使えない）
   before_action :require_reporter
+  # 編集できるのは、自分の報告で、まだ世話人が確認していない（未確認の）ものだけ
+  before_action :set_editable_sighting, only: [ :edit, :update ]
 
   def index
     # 自分の報告だけを新しい順に表示する。猫と地区の名前を出すので N+1 にならないようまとめて取得する
@@ -28,6 +30,21 @@ class SightingsController < ApplicationController
   def complete
   end
 
+  def edit
+  end
+
+  def update
+    @sighting.assign_attributes(sighting_params)
+    # 新規報告と同じく、猫を選んだ場合は地区をその猫の地区にそろえる
+    @sighting.area = @sighting.cat.area if @sighting.cat
+
+    if @sighting.save
+      redirect_to sightings_path, notice: "報告を更新しました"
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
   private
 
   def require_reporter
@@ -36,6 +53,15 @@ class SightingsController < ApplicationController
     redirect_to root_path, alert: "猫の報告は、住民・世話人のアカウントで利用できます"
   end
 
+  def set_editable_sighting
+    # 自分の報告の中から探すので、他の人の報告の ID を指定されると 404 になる
+    @sighting = Current.user.sightings.find(params[:id])
+    return if @sighting.editable?
+
+    redirect_to sightings_path, alert: "世話人が確認した報告は編集できません"
+  end
+
+  # 報告者が入力できるのは報告の中身だけ。対応状況（status）は世話人が変えるので受け付けない
   def sighting_params
     params.require(:sighting).permit(:cat_id, :area_id, :kind, :description)
   end

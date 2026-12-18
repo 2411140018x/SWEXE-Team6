@@ -16,8 +16,14 @@ class AreaSightingsController < ApplicationController
   def update
     # 自分の地区の報告の中から探すので、他の地区の報告の ID を指定されると 404 になる
     sighting = Current.user.area.sightings.find(params[:id])
+    sighting.assign_attributes(sighting_params)
+    # 猫の紐づけも世話人の対応の1つなので、未確認のまま猫を紐づけたら「確認済」にする
+    # （確認済になると報告者は編集できなくなるので、住民が猫や地区を変えて一覧から消えることがない #49）
+    if sighting.will_save_change_to_cat_id? && sighting.cat_id.present? && sighting.status == "未確認"
+      sighting.status = "確認済"
+    end
 
-    if sighting.update(sighting_params)
+    if sighting.save
       redirect_to area_sightings_path, notice: "報告を更新しました"
     else
       redirect_to area_sightings_path, alert: "更新できませんでした：#{sighting.errors.map(&:message).join('、')}"
