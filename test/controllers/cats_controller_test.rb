@@ -301,6 +301,14 @@ class CatsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".cat-form__hint--warning", count: 0
   end
 
+  test "登録画面の写真の欄に、位置情報を消してから選ぶよう案内が出て、読み上げでも伝わる" do
+    sign_in_as(users(:two))
+    get new_cat_url
+
+    assert_select "#cat-photo-location-hint", text: /撮影場所の位置情報は消してから選んでください/
+    assert_select "input[type=file][name='cat[photo]'][aria-describedby=?]", "cat-photo-hint cat-photo-location-hint"
+  end
+
   test "写真を選んで登録すると、写真付きで保存され、詳細画面に移動する" do
     sign_in_as(users(:two))
 
