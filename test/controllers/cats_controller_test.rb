@@ -361,4 +361,129 @@ class CatsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to new_session_path
   end
+
+  # ===== 猫台帳一覧の検索・絞り込み（Issue #48） =====
+
+  # 答えが分かる猫だけにして確かめる
+  def setup_search_cats
+    Cat.destroy_all
+    Cat.create!(area: areas(:one), name: "みけ",     features: "三毛・しっぽが短い", sex: "メス", ear_cut: true)
+    Cat.create!(area: areas(:one), name: "くろ",     features: "黒猫・首元に白い毛", sex: "オス", ear_cut: false)
+    Cat.create!(area: areas(:two), name: "はちわれ", features: "白黒のハチワレ",     sex: "不明", ear_cut: false)
+  end
+
+  def card_names
+    css_select(".cat-card__name").map { |e| e.text.strip }
+  end
+
+  test "キーワードで絞り込むと、呼び名か特徴に含まれる猫だけがカードで出る" do
+    setup_search_cats
+    get cats_url, params: { keyword: "白" }
+
+    assert_response :success
+    assert_equal [ "くろ", "はちわれ" ], card_names
+  end
+
+  test "地区・耳先カット・性別とキーワードを組み合わせると、すべてを満たす猫だけが出る" do
+    setup_search_cats
+
+    get cats_url, params: { area_id: areas(:one).id, ear_cut: "no" }
+    assert_equal [ "くろ" ], card_names
+
+    get cats_url, params: { keyword: "白", sex: "不明" }
+    assert_equal [ "はちわれ" ], card_names
+
+    get cats_url, params: { area_id: areas(:two).id, ear_cut: "yes" }
+    assert_equal [], card_names
+  end
+
+  test "条件を何も指定しない・空のまま検索すると、すべての猫が出る" do
+    setup_search_cats
+    get cats_url, params: { keyword: "", area_id: "", ear_cut: "", sex: "" }
+
+    assert_equal [ "みけ", "くろ", "はちわれ" ], card_names
+  end
+
+  test "存在しない地区や決まっていない値、配列をURLに入れても500にならない" do
+    setup_search_cats
+
+    get cats_url, params: { area_id: "999999" }
+    assert_response :success
+    assert_equal [], card_names
+
+    get cats_url, params: { area_id: "abc", ear_cut: "abc", sex: "雄" }
+    assert_response :success
+    assert_equal 3, card_names.size, "決まっていない値は無視して、全部の猫を出す"
+
+    get cats_url, params: { keyword: [ "a", "b" ], sex: { x: "1" } }
+    assert_response :success
+    assert_equal 3, card_names.size, "配列やハッシュの値は受け取らない"
+  end
+
+  # ----- 検索フォーム -----
+
+  test "一覧の上に、ラベル付きのキーワード欄と3つのプルダウン（最初は「指定なし」）、絞り込み検索ボタンがある" do
+    get cats_url
+
+    assert_select "form.cat-search[method=get][action=?][role=search]", cats_path do
+      assert_select "label[for=keyword]", "キーワード"
+      assert_select "input[type=search][name=keyword]"
+      assert_select "label[for=area_id]", "地区"
+      assert_select "label[for=ear_cut]", "耳先カット"
+      assert_select "label[for=sex]", "性別"
+      %w[area_id ear_cut sex].each do |name|
+        assert_select "select[name=#{name}] option:first-child[value='']", "指定なし"
+      end
+      assert_select "select[name=area_id] option[value=?]", areas(:one).id.to_s
+      assert_select "select[name=ear_cut] option[value=yes]", "あり"
+      assert_select "select[name=ear_cut] option[value=no]", "なし"
+      assert_select "select[name=sex] option[value=?]", "不明"
+      assert_select "button[type=submit]:not([name])", text: /絞り込み検索/
+    end
+  end
+
+  test "検索したあとも、入力したキーワードと選んだ条件がフォームに残っている" do
+    setup_search_cats
+    get cats_url, params: { keyword: "白", area_id: areas(:two).id, ear_cut: "no", sex: "不明" }
+
+    assert_select "input[name=keyword][value=?]", "白"
+    assert_select "select[name=area_id] option[selected][value=?]", areas(:two).id.to_s
+    assert_select "select[name=ear_cut] option[selected][value=no]"
+    assert_select "select[name=sex] option[selected][value=?]", "不明"
+  end
+
+  test "条件を入れて検索すると、見つかった数と「条件をクリア」が出る" do
+    setup_search_cats
+    get cats_url, params: { keyword: "白" }
+
+    assert_select ".cat-search__count", "2匹見つかりました"
+    assert_select "a.cat-search__clear[href=?]", cats_path, text: "条件をクリア"
+  end
+
+  test "検索で0匹のときは「条件に合う猫はいません」と出し、「登録された猫はいません」は出さない" do
+    setup_search_cats
+    get cats_url, params: { keyword: "存在しない猫" }
+
+    assert_response :success
+    assert_select ".cat-search__count", "条件に合う猫はいません"
+    assert_select ".cat-card", 0
+    assert_select ".cat-index__empty", 0
+  end
+
+  test "条件なしで開いたときは、見つかった数も「条件をクリア」も出さない" do
+    setup_search_cats
+    get cats_url
+
+    assert_select ".cat-search__count", 0
+    assert_select ".cat-search__clear", 0
+    assert_equal 3, card_names.size
+  end
+
+  test "ログインしていなくても検索できる" do
+    setup_search_cats
+    get cats_url, params: { keyword: "三毛" }
+
+    assert_response :success
+    assert_equal [ "みけ" ], card_names
+  end
 end
