@@ -45,14 +45,22 @@ end
 
 # 地区の報告一覧（世話人用）の確認用に、住民の田中さんからの報告を入れておく
 tanaka = users["tanaka@example.com"]
+# photo は報告に添える写真（Issue #52）。「白黒の猫を見かけた」報告には、猫のseedと同じハチワレの写真を使う
 [
   { area: "新家中町", kind: "ふん尿", description: "玄関前にふんがあった" },
   { area: "新家中町", kind: "鳴き声", description: "夜中に鳴き声が続いている" },
-  { area: "西堤学園町", kind: "目撃", description: "白黒の猫を公園で見かけた" }
+  { area: "西堤学園町", kind: "目撃", description: "白黒の猫を公園で見かけた", photo: "hachiware.jpg" }
 ].each do |attrs|
-  tanaka.sightings.find_or_create_by!(description: attrs[:description]) do |sighting|
-    sighting.area = areas[attrs[:area]]
-    sighting.kind = attrs[:kind]
+  sighting = tanaka.sightings.find_or_create_by!(description: attrs[:description]) do |new_sighting|
+    new_sighting.area = areas[attrs[:area]]
+    new_sighting.kind = attrs[:kind]
+  end
+
+  # 写真を付けるのは、写真の指定があって、まだ写真が無い報告だけ（何度実行しても写真が増えたり、画面で付け替えた写真を上書きしたりしない）
+  next if attrs[:photo].nil? || sighting.photo.attached?
+
+  File.open(Rails.root.join("db/seeds/images", attrs[:photo]), "rb") do |file|
+    sighting.photo.attach(io: file, filename: attrs[:photo])
   end
 end
 
@@ -69,4 +77,4 @@ mike = Cat.find_by!(name: "みけ", area: areas["新家中町"])
   end
 end
 
-puts "地区: #{Area.count}件 / 猫: #{Cat.count}匹（写真付き #{Cat.joins(:photo_attachment).count}匹） / ユーザー: #{User.count}人 / 報告: #{Sighting.count}件 / 世話の記録: #{CareLog.count}件"
+puts "地区: #{Area.count}件 / 猫: #{Cat.count}匹（写真付き #{Cat.joins(:photo_attachment).count}匹） / ユーザー: #{User.count}人 / 報告: #{Sighting.count}件（写真付き #{Sighting.joins(:photo_attachment).count}件） / 世話の記録: #{CareLog.count}件"

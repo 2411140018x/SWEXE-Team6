@@ -745,6 +745,65 @@ a.site-menu__link:hover {
   font-size: 0.875rem;
 }
 
+/* ===== 報告フォームの写真の欄（Issue #52） ===== */
+.sighting-photo-field {
+  margin: 12px 0 16px;
+}
+
+.sighting-photo-field__hint {
+  margin: 4px 0 0;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+/* 入力エラーで出し直したときの「写真をもう一度選んで」の案内（猫の登録フォームと同じ色） */
+.sighting-photo-field__hint--warning {
+  color: #b00020;
+  font-weight: bold;
+}
+
+/* 編集のときの「今の写真」と「写真を外す」 */
+.sighting-photo-field__current {
+  margin: 4px 0 8px;
+}
+
+.sighting-photo-field__current-image {
+  display: block;
+  width: 120px;
+  aspect-ratio: 1 / 1;
+  margin: 0 0 4px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+/* ===== 一覧に出す報告の写真（Issue #52） ===== */
+/* 自分の報告一覧・地区の報告一覧・各猫詳細の報告の欄で共通。小さく出し、押すと大きい写真が開く */
+/* 文章の横に並ぶと読みにくいので、文章の下に出す（リンクの範囲は写真の大きさだけにする） */
+.sighting-photo {
+  display: block;
+  width: fit-content;
+  margin: 6px 0 0;
+  border-radius: 8px;
+}
+
+.sighting-photo__image {
+  display: block;
+  width: 80px;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.sighting-photo:hover .sighting-photo__image {
+  opacity: 0.8;
+}
+
+/* キーボードで選んだときに分かるようにする */
+.sighting-photo:focus-visible {
+  outline: 3px solid #e8935a;
+  outline-offset: 2px;
+}
+
 /* ===== 猫台帳一覧の検索・絞り込み（Issue #48） ===== */
 .cat-search {
   margin: 0 0 24px;

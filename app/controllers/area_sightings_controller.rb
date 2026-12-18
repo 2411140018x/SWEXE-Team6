@@ -7,8 +7,8 @@ class AreaSightingsController < ApplicationController
 
   def index
     @area = Current.user.area
-    # 猫の名前を出すので、N+1 にならないようまとめて取得する
-    @sightings = @area.sightings.includes(:cat).order(created_at: :desc, id: :desc)
+    # 猫の名前と報告の写真を出すので、N+1 にならないようまとめて取得する
+    @sightings = @area.sightings.includes(:cat).with_attached_photo.order(created_at: :desc, id: :desc)
     # 紐づけの選択肢は、担当地区の猫だけ
     @cats = @area.cats.order(:id)
   end

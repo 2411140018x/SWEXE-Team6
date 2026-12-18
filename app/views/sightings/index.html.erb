@@ -34,7 +34,11 @@
           <td><%= sighting.cat&.name || "未設定" %></td>
           <td><%= sighting.area.name %></td>
           <td><%= sighting.kind %></td>
-          <td><%= sighting.description %></td>
+          <%# 写真は報告内容の下に出す（写真が無い報告は今までどおりの見た目のまま。Issue #52） %>
+          <td>
+            <%= sighting.description %>
+            <%= render "sightings/photo", sighting: sighting %>
+          </td>
           <td><%= sighting.status %></td>
           <%# 編集できるのは未確認の報告だけ。確認済・対応済にはリンクを出さない %>
           <td>

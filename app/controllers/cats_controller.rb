@@ -20,7 +20,8 @@ class CatsController < ApplicationController
     # 存在しないIDのときは find が ActiveRecord::RecordNotFound を出し、Railsが404にする
     @cat = Cat.find(params[:id])
     # 報告は新しい順。同じ時刻の報告があっても順番がぶれないよう id でも並べる（自分の報告一覧と同じ）
-    @sightings = @cat.sightings.order(created_at: :desc, id: :desc)
+    # 報告の写真も出すので、N+1 にならないようまとめて取得する（Issue #52）
+    @sightings = @cat.sightings.with_attached_photo.order(created_at: :desc, id: :desc)
     # 世話の記録は実施日の新しい順。同じ日の記録は後から追加したものを上にする
     @care_logs = @cat.care_logs.order(done_on: :desc, id: :desc)
     # 追加フォームの初期値。実施日は今日（日本時間）にしておく

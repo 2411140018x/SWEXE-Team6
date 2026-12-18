@@ -51,4 +51,48 @@ class SightingTest < ActiveSupport::TestCase
     assert_not sighting.valid?
     assert_includes sighting.errors[:cat], "選んだ猫が見つかりません"
   end
+
+  # ===== 報告の写真（Issue #52） =====
+
+  def new_sighting
+    users(:one).sightings.new(area: areas(:one), kind: "ふん尿", description: "玄関前にふんがあった")
+  end
+
+  test "写真は任意で、付けなくても保存できる" do
+    sighting = new_sighting
+    assert sighting.valid?
+    assert_not sighting.photo.attached?
+  end
+
+  test "JPEGの写真を1枚付けて保存でき、保存後も写真が残っている" do
+    sighting = new_sighting
+    sighting.photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+
+    assert sighting.save
+    assert sighting.reload.photo.attached?
+    assert_equal "image/jpeg", sighting.photo.blob.content_type
+  end
+
+  test "画像以外のファイルは、猫の写真と同じ日本語のメッセージで保存できない" do
+    sighting = new_sighting
+    sighting.photo.attach(io: StringIO.new("これは画像ではありません"), filename: "not_image.txt")
+
+    assert_not sighting.valid?
+    assert_includes sighting.errors[:photo], "写真はJPEG・PNG・WebPの画像を選んでください"
+  end
+
+  test "5MBより大きい写真は、猫の写真と同じ日本語のメッセージで保存できない" do
+    sighting = new_sighting
+    sighting.photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    # 大きな写真をリポジトリに入れないよう、小さい写真を「6MBある」ことにして確かめる（猫の写真のテストと同じ）
+    sighting.photo.blob.byte_size = 6.megabytes
+
+    assert_not sighting.valid?
+    assert_includes sighting.errors[:photo], "写真は5MB以下のファイルを選んでください"
+  end
+
+  test "受け付ける種類と大きさは、猫の写真と同じ決まりを使っている" do
+    assert_equal Cat::PHOTO_CONTENT_TYPES, Sighting::PHOTO_CONTENT_TYPES
+    assert_equal Cat::PHOTO_MAX_SIZE, Sighting::PHOTO_MAX_SIZE
+  end
 end

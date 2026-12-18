@@ -247,4 +247,181 @@ class SightingsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to root_path
   end
+
+  # ===== 報告の写真（Issue #52） =====
+
+  def photo_upload(file = "cat_landscape.jpg")
+    fixture_file_upload(file, "image/jpeg")
+  end
+
+  def text_upload
+    Rack::Test::UploadedFile.new(StringIO.new("これは画像ではありません"), "text/plain", original_filename: "not_image.txt")
+  end
+
+  # 編集のテストで送る、写真以外の入力（sightings(:one) の今の内容）
+  def edit_params(extra = {})
+    { cat_id: cats(:one).id, area_id: areas(:one).id, kind: "ふん尿", description: "庭にふんがあった" }.merge(extra)
+  end
+
+  test "写真：自分の報告一覧で、写真のある報告だけ報告内容の下に写真が出て、押すと大きい写真が開く" do
+    sightings(:one).photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    @user.sightings.create!(area: areas(:one), kind: "目撃", description: "写真なしの報告")
+    sign_in_as(@user)
+    get sightings_url
+
+    assert_select "td", text: /庭にふんがあった/ do
+      assert_select "a.sighting-photo[target=_blank] img.sighting-photo__image"
+    end
+    assert_select "td", text: /写真なしの報告/ do
+      assert_select ".sighting-photo", 0
+    end
+  end
+
+  test "写真：自分の報告一覧は、報告が増えても写真の取得でSQLの回数が増えない（N+1にならない）" do
+    sightings(:one).photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    sign_in_as(@user)
+    count_queries = lambda do
+      queries = 0
+      counter = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get sightings_url }
+      queries
+    end
+    count_queries.call # 1回目は準備の読み込みが入るので数えない
+
+    before = count_queries.call
+    2.times do |i|
+      s = @user.sightings.create!(area: areas(:one), kind: "目撃", description: "写真付き#{i}")
+      s.photo.attach(io: file_fixture("cat_portrait.jpg").open, filename: "cat_portrait.jpg")
+    end
+    after = count_queries.call
+
+    assert_select ".sighting-photo", 3
+    assert_equal before, after
+  end
+
+  test "写真：新規の報告フォームに、画像だけを選べる写真の欄と注意書きがあり、「写真を外す」は出ない" do
+    sign_in_as(@user)
+    get new_sighting_url
+
+    assert_select "form[enctype='multipart/form-data']" do
+      assert_select "label[for=sighting_photo]", "写真（任意）"
+      assert_select "input[type=file][name='sighting[photo]'][accept=?]", "image/jpeg,image/png,image/webp"
+      assert_select "input[type=file][name='sighting[photo]'][aria-describedby~='sighting-photo-location-hint']"
+      assert_select "#sighting-photo-hint", "JPEG・PNG・WebPの画像を1枚、5MBまで"
+      assert_select "#sighting-photo-caution", "人の顔や表札、車のナンバーが写らないようにしてください"
+      assert_select "#sighting-photo-location-hint", "撮影場所の位置情報は消してから選んでください"
+    end
+    assert_select "input[name='sighting[remove_photo]']", count: 0
+    assert_select ".sighting-photo-field__hint--warning", count: 0
+  end
+
+  test "写真：写真を選んで報告すると、写真付きで保存される" do
+    sign_in_as(@user)
+    assert_difference("Sighting.count", 1) do
+      post sightings_url, params: { sighting: { area_id: areas(:one).id, kind: "庭荒らし", description: "花壇が掘られていた", photo: photo_upload } }
+    end
+
+    assert_redirected_to complete_sightings_url
+    assert Sighting.order(:id).last.photo.attached?
+  end
+
+  test "写真：画像以外のファイルを選ぶと保存されず、500にならずにメッセージと案内が出る" do
+    sign_in_as(@user)
+    assert_no_difference([ "Sighting.count", "ActiveStorage::Blob.count" ]) do
+      post sightings_url, params: { sighting: { area_id: areas(:one).id, kind: "目撃", description: "見かけた", photo: text_upload } }
+    end
+
+    assert_response :unprocessable_entity
+    assert_match "写真はJPEG・PNG・WebPの画像を選んでください", response.body
+    assert_select ".sighting-photo-field__hint--warning", "写真を選んでいた場合は、写真をもう一度選んでください"
+  end
+
+  test "写真：写真の無い報告に、編集で写真を追加できる" do
+    sighting = sightings(:one)
+    sign_in_as(@user)
+    patch sighting_url(sighting), params: { sighting: edit_params(photo: photo_upload) }
+
+    assert_redirected_to sightings_path
+    assert sighting.reload.photo.attached?
+  end
+
+  test "写真：写真のある報告の編集画面に、今の写真と「写真を外す」が出る" do
+    sighting = sightings(:one)
+    sighting.photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    sign_in_as(@user)
+    get edit_sighting_url(sighting)
+
+    assert_select "img.sighting-photo-field__current-image[alt=?]", "今の写真"
+    assert_select "input[type=checkbox][name='sighting[remove_photo]'][value='1']"
+    assert_select "label[for=sighting_remove_photo]", "写真を外す"
+  end
+
+  test "写真：新しい写真を選ぶと、今の写真と差し替わる" do
+    sighting = sightings(:one)
+    sighting.photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    sign_in_as(@user)
+    patch sighting_url(sighting), params: { sighting: edit_params(photo: photo_upload("cat_portrait.jpg")) }
+
+    assert_redirected_to sightings_path
+    assert_equal "cat_portrait.jpg", sighting.reload.photo.filename.to_s
+  end
+
+  test "写真：「写真を外す」で保存すると、写真が外れて保存先からも消える" do
+    sighting = sightings(:one)
+    sighting.photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    blob = sighting.photo.blob
+    sign_in_as(@user)
+
+    patch sighting_url(sighting), params: { sighting: edit_params(remove_photo: "1") }
+
+    assert_redirected_to sightings_path
+    assert_not sighting.reload.photo.attached?
+    assert_not ActiveStorage::Blob.exists?(blob.id), "保存先のファイル（blob）も消えている"
+    assert_not blob.service.exist?(blob.key)
+  end
+
+  test "写真：「写真を外す」と新しい写真を両方選んだときは、新しい写真に差し替える" do
+    sighting = sightings(:one)
+    sighting.photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    sign_in_as(@user)
+    patch sighting_url(sighting), params: { sighting: edit_params(remove_photo: "1", photo: photo_upload("cat_portrait.jpg")) }
+
+    assert_equal "cat_portrait.jpg", sighting.reload.photo.filename.to_s
+  end
+
+  test "写真：写真を選ばずに編集を保存しても、今の写真は消えない（空の値が送られても）" do
+    sighting = sightings(:one)
+    sighting.photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    sign_in_as(@user)
+
+    patch sighting_url(sighting), params: { sighting: edit_params(description: "内容だけ直した") }
+    assert sighting.reload.photo.attached?
+
+    patch sighting_url(sighting), params: { sighting: edit_params(photo: "") }
+    assert sighting.reload.photo.attached?
+  end
+
+  test "写真：ほかの入力がエラーのときは「写真を外す」にしても外れず、今の写真もそのまま表示される" do
+    sighting = sightings(:one)
+    sighting.photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    sign_in_as(@user)
+    patch sighting_url(sighting), params: { sighting: edit_params(description: "", remove_photo: "1") }
+
+    assert_response :unprocessable_entity
+    assert sighting.reload.photo.attached?
+    assert_select "img.sighting-photo-field__current-image"
+    assert_select ".sighting-photo-field__hint--warning"
+  end
+
+  test "写真：編集で画像以外のファイルを選ぶと保存されず、今の写真は残り、今の写真として表示される" do
+    sighting = sightings(:one)
+    sighting.photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    sign_in_as(@user)
+    patch sighting_url(sighting), params: { sighting: edit_params(photo: text_upload) }
+
+    assert_response :unprocessable_entity
+    assert_match "写真はJPEG・PNG・WebPの画像を選んでください", response.body
+    assert_equal "cat_landscape.jpg", sighting.reload.photo.filename.to_s
+    assert_select "img.sighting-photo-field__current-image[src*=?]", "cat_landscape.jpg"
+  end
 end

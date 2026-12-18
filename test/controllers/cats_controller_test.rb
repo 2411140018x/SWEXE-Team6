@@ -119,6 +119,49 @@ class CatsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", cats_path, text: /猫台帳一覧に戻る/
   end
 
+  test "詳細の報告の欄で、写真のある報告には写真が出て、押すと大きい写真が開く（Issue #52）" do
+    cat = cats(:one)
+    cat.sightings.destroy_all
+    with_photo = cat.sightings.create!(user: users(:one), area: cat.area, kind: "目撃", description: "写真ありの報告")
+    with_photo.photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")
+    cat.sightings.create!(user: users(:one), area: cat.area, kind: "鳴き声", description: "写真なしの報告")
+    sign_in_as(users(:one))
+    get cat_url(cat)
+
+    assert_select ".cat-report", 2
+    assert_select ".cat-report", text: /写真ありの報告/ do
+      assert_select "a.sighting-photo[target=_blank] img.sighting-photo__image"
+    end
+    assert_select ".cat-report", text: /写真なしの報告/ do
+      assert_select ".sighting-photo", 0
+    end
+  end
+
+  test "詳細の報告の写真は、報告が増えてもSQLの回数が増えない（N+1にならない）" do
+    cat = cats(:one)
+    cat.sightings.destroy_all
+    sign_in_as(users(:one))
+    add_report = lambda do |i|
+      s = cat.sightings.create!(user: users(:one), area: cat.area, kind: "目撃", description: "写真付き#{i}")
+      s.photo.attach(io: file_fixture("cat_portrait.jpg").open, filename: "cat_portrait.jpg")
+    end
+    count_queries = lambda do
+      queries = 0
+      counter = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get cat_url(cat) }
+      queries
+    end
+    add_report.call(0)
+    count_queries.call # 1回目は準備の読み込みが入るので数えない
+
+    before = count_queries.call
+    2.times { |i| add_report.call(i + 1) }
+    after = count_queries.call
+
+    assert_select ".sighting-photo", 3
+    assert_equal before, after
+  end
+
   test "その猫への報告が、新しい順に日本時間の日時・対応状況・種類・内容つきで表示される" do
     cat = cats(:one)
     cat.sightings.destroy_all
