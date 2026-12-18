@@ -100,6 +100,114 @@ class SightingsControllerTest < ActionDispatch::IntegrationTest
     assert_match "猫の報告は、住民・世話人のアカウントで利用できます", response.body
   end
 
+  # ===== 報告の編集（#46） =====
+  # sightings(:one) は users(:one)（住民）の未確認の報告。猫は cats(:one)、地区は areas(:one)
+
+  test "編集：一覧で、未確認の報告にだけ「編集」リンクが出る" do
+    confirmed = @user.sightings.create!(area: areas(:one), kind: "目撃", description: "確認済の報告", status: "確認済")
+    sign_in_as(@user)
+    get sightings_url
+
+    assert_select "a[href=?]", edit_sighting_path(sightings(:one)), text: "編集"
+    assert_select "a[href=?]", edit_sighting_path(confirmed), count: 0
+  end
+
+  test "編集：編集画面に、今の内容が入ったフォームが出る" do
+    sign_in_as(@user)
+    get edit_sighting_url(sightings(:one))
+
+    assert_response :success
+    assert_select "h1", "報告を編集する"
+    assert_select "form[action=?]", sighting_path(sightings(:one)) do
+      assert_select "select[name='sighting[cat_id]'] option[selected][value=?]", cats(:one).id.to_s
+      assert_select "select[name='sighting[kind]'] option[selected]", text: "ふん尿"
+      assert_select "textarea[name='sighting[description]']", text: /庭にふんがあった/
+      assert_select "input[type=submit][value=?]", "更新する"
+    end
+  end
+
+  test "編集：保存すると一覧に戻ってメッセージが出て、内容が変わる" do
+    sighting = sightings(:one)
+    sign_in_as(@user)
+    patch sighting_url(sighting), params: { sighting: { cat_id: "", area_id: areas(:two).id, kind: "鳴き声", description: "夜中に鳴いていた" } }
+
+    assert_redirected_to sightings_path
+    sighting.reload
+    assert_nil sighting.cat
+    assert_equal areas(:two), sighting.area
+    assert_equal "鳴き声", sighting.kind
+    assert_equal "夜中に鳴いていた", sighting.description
+
+    follow_redirect!
+    assert_select ".flash--notice", "報告を更新しました"
+    assert_match "夜中に鳴いていた", response.body
+  end
+
+  test "編集：猫を選ぶと、地区はその猫の地区になる" do
+    sighting = sightings(:one)
+    sign_in_as(@user)
+    patch sighting_url(sighting), params: { sighting: { cat_id: cats(:two).id, area_id: areas(:one).id, kind: "目撃", description: "見かけた" } }
+
+    assert_equal cats(:two), sighting.reload.cat
+    assert_equal cats(:two).area, sighting.area
+  end
+
+  test "編集：空欄があると保存されず、入力を残してエラーを表示する" do
+    sighting = sightings(:one)
+    sign_in_as(@user)
+    patch sighting_url(sighting), params: { sighting: { cat_id: "", area_id: areas(:one).id, kind: "", description: "" } }
+
+    assert_response :unprocessable_entity
+    assert_match "報告の種類を選んでください", response.body
+    assert_match "報告内容を記入してください", response.body
+    assert_equal "庭にふんがあった", sighting.reload.description
+  end
+
+  test "編集：対応状況を送っても変わらない" do
+    sighting = sightings(:one)
+    sign_in_as(@user)
+    patch sighting_url(sighting), params: { sighting: { kind: "目撃", description: "見かけた", status: "対応済" } }
+
+    assert_equal "未確認", sighting.reload.status
+  end
+
+  test "編集：確認済・対応済の報告は、URLを直接開いても編集できず、一覧に戻される" do
+    %w[確認済 対応済].each do |status|
+      sighting = @user.sightings.create!(area: areas(:one), kind: "目撃", description: "元の内容", status: status)
+      sign_in_as(@user)
+
+      get edit_sighting_url(sighting)
+      assert_redirected_to sightings_path
+      assert_equal "世話人が確認した報告は編集できません", flash[:alert]
+
+      patch sighting_url(sighting), params: { sighting: { kind: "目撃", description: "書き換え" } }
+      assert_redirected_to sightings_path
+      assert_equal "元の内容", sighting.reload.description
+    end
+  end
+
+  test "編集：他の人の報告は、URLを直接開いても編集できず404になる" do
+    other = sightings(:two)
+    sign_in_as(@user)
+
+    get edit_sighting_url(other)
+    assert_response :not_found
+
+    patch sighting_url(other), params: { sighting: { kind: "目撃", description: "書き換え" } }
+    assert_response :not_found
+    assert_equal "見かけない猫がいた", other.reload.description
+  end
+
+  test "編集：市の職員は編集できず、未ログインならログイン画面に移動する" do
+    sign_in_as(users(:city))
+    get edit_sighting_url(sightings(:one))
+    assert_redirected_to root_path
+
+    sign_out
+    get edit_sighting_url(sightings(:one))
+    assert_redirected_to new_session_path
+  end
+
   test "市の職員は報告を送れない" do
     sign_in_as(users(:city))
     assert_no_difference("Sighting.count") do
