@@ -803,3 +803,89 @@ a.site-menu__link:hover {
   outline: 3px solid #e8935a;
   outline-offset: 2px;
 }
+
+/* ===== 猫台帳一覧の検索・絞り込み（Issue #48） ===== */
+.cat-search {
+  margin: 0 0 24px;
+  padding: 16px;
+  border: 1px solid #e5ddd3;
+  border-radius: 12px;
+  background: #fff;
+}
+
+/* PCでは横一列。キーワード欄は広めにして、プルダウン3つは同じ幅にする */
+.cat-search__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 0 0 12px;
+}
+
+.cat-search__label {
+  display: block;
+  margin: 0 0 6px;
+  color: #555;
+  font-size: 0.875rem;
+  font-weight: bold;
+}
+
+/* 登録フォームの入力欄（.cat-form__input）とそろえる */
+.cat-search__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 1rem;
+}
+
+/* 検索ボタンは入力欄の下に横幅いっぱい */
+.cat-search__submit {
+  width: 100%;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #e8935a;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.cat-search__submit:hover {
+  background: #d47d44;
+}
+
+/* キーボードで選んだときに分かるようにする */
+.cat-search__input:focus-visible,
+.cat-search__submit:focus-visible {
+  outline: 3px solid #e8935a;
+  outline-offset: 2px;
+}
+
+/* 「〇匹見つかりました」と「条件をクリア」を左右に並べる */
+.cat-search__result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 16px;
+}
+
+.cat-search__count {
+  margin: 0;
+  font-weight: bold;
+}
+
+.cat-search__clear {
+  color: #555;
+}
+
+/* スマホ（600px以下）では縦に並べる */
+@media (max-width: 600px) {
+  .cat-search__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
