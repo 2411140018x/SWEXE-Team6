@@ -179,7 +179,7 @@ class AreaSightingsControllerTest < ActionDispatch::IntegrationTest
     assert_match "担当地区が登録されていません", response.body
   end
 
-  # ===== 報告の写真（Issue #51） =====
+  # ===== 報告の写真（Issue #52） =====
 
   test "写真：写真のある報告は、報告内容の下に写真が小さく出て、押すと大きい写真が新しいタブで開く" do
     sightings(:one).photo.attach(io: file_fixture("cat_landscape.jpg").open, filename: "cat_landscape.jpg")

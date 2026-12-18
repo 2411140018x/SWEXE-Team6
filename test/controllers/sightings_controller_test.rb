@@ -248,7 +248,7 @@ class SightingsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  # ===== 報告の写真（Issue #51） =====
+  # ===== 報告の写真（Issue #52） =====
 
   def photo_upload(file = "cat_landscape.jpg")
     fixture_file_upload(file, "image/jpeg")

@@ -45,7 +45,7 @@ end
 
 # 地区の報告一覧（世話人用）の確認用に、住民の田中さんからの報告を入れておく
 tanaka = users["tanaka@example.com"]
-# photo は報告に添える写真（Issue #51）。「白黒の猫を見かけた」報告には、猫のseedと同じハチワレの写真を使う
+# photo は報告に添える写真（Issue #52）。「白黒の猫を見かけた」報告には、猫のseedと同じハチワレの写真を使う
 [
   { area: "新家中町", kind: "ふん尿", description: "玄関前にふんがあった" },
   { area: "新家中町", kind: "鳴き声", description: "夜中に鳴き声が続いている" },

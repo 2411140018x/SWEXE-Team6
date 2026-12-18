@@ -119,7 +119,7 @@ class CatsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", cats_path, text: /猫台帳一覧に戻る/
   end
 
-  test "詳細の報告の欄で、写真のある報告には写真が出て、押すと大きい写真が開く（Issue #51）" do
+  test "詳細の報告の欄で、写真のある報告には写真が出て、押すと大きい写真が開く（Issue #52）" do
     cat = cats(:one)
     cat.sightings.destroy_all
     with_photo = cat.sightings.create!(user: users(:one), area: cat.area, kind: "目撃", description: "写真ありの報告")

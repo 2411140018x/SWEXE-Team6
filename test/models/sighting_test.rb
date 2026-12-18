@@ -52,7 +52,7 @@ class SightingTest < ActiveSupport::TestCase
     assert_includes sighting.errors[:cat], "選んだ猫が見つかりません"
   end
 
-  # ===== 報告の写真（Issue #51） =====
+  # ===== 報告の写真（Issue #52） =====
 
   def new_sighting
     users(:one).sightings.new(area: areas(:one), kind: "ふん尿", description: "玄関前にふんがあった")

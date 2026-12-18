@@ -7,7 +7,7 @@ class Sighting < ApplicationRecord
   belongs_to :area, optional: true
   # 住民はどの猫か分からないことが多いので空でもよい（後で世話人が紐づける）
   belongs_to :cat, optional: true
-  # 報告に添える写真（1件につき1枚、任意）。README のデータモデルどおり（ストーリー4・Issue #51）
+  # 報告に添える写真（1件につき1枚、任意）。README のデータモデルどおり（ストーリー4・Issue #52）
   has_one_attached :photo
   # 写真の種類（JPEG・PNG・WebP）と大きさ（5MBまで）のチェック。猫の写真と同じ決まり（app/models/concerns/acceptable_photo.rb）
   include AcceptablePhoto
