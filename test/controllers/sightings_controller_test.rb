@@ -306,8 +306,10 @@ class SightingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[enctype='multipart/form-data']" do
       assert_select "label[for=sighting_photo]", "写真（任意）"
       assert_select "input[type=file][name='sighting[photo]'][accept=?]", "image/jpeg,image/png,image/webp"
+      assert_select "input[type=file][name='sighting[photo]'][aria-describedby~='sighting-photo-location-hint']"
       assert_select "#sighting-photo-hint", "JPEG・PNG・WebPの画像を1枚、5MBまで"
       assert_select "#sighting-photo-caution", "人の顔や表札、車のナンバーが写らないようにしてください"
+      assert_select "#sighting-photo-location-hint", "撮影場所の位置情報は消してから選んでください"
     end
     assert_select "input[name='sighting[remove_photo]']", count: 0
     assert_select ".sighting-photo-field__hint--warning", count: 0

@@ -62,10 +62,11 @@
 
     <%# 受け付ける種類は Sighting::PHOTO_CONTENT_TYPES にそろえる（猫の写真と同じ決まり） %>
     <%= f.file_field :photo, accept: Sighting::PHOTO_CONTENT_TYPES.join(","),
-                             aria: { describedby: "sighting-photo-hint sighting-photo-caution" } %>
+                             aria: { describedby: "sighting-photo-hint sighting-photo-caution sighting-photo-location-hint" } %>
     <p id="sighting-photo-hint" class="sighting-photo-field__hint">JPEG・PNG・WebPの画像を1枚、5MBまで</p>
     <%# 報告の写真は住民が家の周りで撮ることが多く、人や家が写り込みやすいため %>
     <p id="sighting-photo-caution" class="sighting-photo-field__hint">人の顔や表札、車のナンバーが写らないようにしてください</p>
+    <p id="sighting-photo-location-hint" class="sighting-photo-field__hint">撮影場所の位置情報は消してから選んでください</p>
     <% if sighting.errors.any? %>
       <%# ブラウザの決まりで、入力エラーで画面が出し直されると選んでいたファイルは消えるため、案内を出す %>
       <p class="sighting-photo-field__hint sighting-photo-field__hint--warning">写真を選んでいた場合は、写真をもう一度選んでください</p>
