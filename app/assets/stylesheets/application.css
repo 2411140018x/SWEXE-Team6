@@ -744,3 +744,34 @@ a.site-menu__link:hover {
   color: #5b6472;
   font-size: 0.875rem;
 }
+
+/* ===== 報告フォームの写真の欄（Issue #51） ===== */
+.sighting-photo-field {
+  margin: 12px 0 16px;
+}
+
+.sighting-photo-field__hint {
+  margin: 4px 0 0;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+/* 入力エラーで出し直したときの「写真をもう一度選んで」の案内（猫の登録フォームと同じ色） */
+.sighting-photo-field__hint--warning {
+  color: #b00020;
+  font-weight: bold;
+}
+
+/* 編集のときの「今の写真」と「写真を外す」 */
+.sighting-photo-field__current {
+  margin: 4px 0 8px;
+}
+
+.sighting-photo-field__current-image {
+  display: block;
+  width: 120px;
+  aspect-ratio: 1 / 1;
+  margin: 0 0 4px;
+  border-radius: 12px;
+  object-fit: cover;
+}

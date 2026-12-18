@@ -1,4 +1,5 @@
-<%# 報告フォーム（新規報告と編集で使い回す）。sighting と submit_label を渡す %>
+<%# 報告フォーム（新規報告と編集で使い回す）。sighting と submit_label を渡す
+    編集のときは current_photo（保存済みの写真）も渡す。入力エラーで出し直したときも、保存済みの写真を出せるようにするため %>
 <%= form_with model: sighting do |f| %>
   <% if sighting.errors.any? %>
     <ul style="color: red;">
@@ -40,6 +41,35 @@
   <div>
     <%= f.label :description, "報告内容を記載してください" %><br>
     <%= f.text_area :description, rows: 5, cols: 40 %>
+  </div>
+
+  <%# 報告に添える写真（任意・1枚。Issue #51） %>
+  <% current_photo = local_assigns[:current_photo] %>
+  <div class="sighting-photo-field">
+    <%= f.label :photo, "写真（任意）" %><br>
+
+    <% if current_photo %>
+      <%# 編集で、すでに写真が付いているときだけ、今の写真と「写真を外す」を出す %>
+      <div class="sighting-photo-field__current">
+        <%= image_tag current_photo, alt: "今の写真", class: "sighting-photo-field__current-image" %>
+        <div>
+          <%= check_box_tag "sighting[remove_photo]", "1", false, id: "sighting_remove_photo" %>
+          <%= label_tag "sighting_remove_photo", "写真を外す" %>
+        </div>
+        <p class="sighting-photo-field__hint">新しい写真を選ぶと、今の写真と差し替えます</p>
+      </div>
+    <% end %>
+
+    <%# 受け付ける種類は Sighting::PHOTO_CONTENT_TYPES にそろえる（猫の写真と同じ決まり） %>
+    <%= f.file_field :photo, accept: Sighting::PHOTO_CONTENT_TYPES.join(","),
+                             aria: { describedby: "sighting-photo-hint sighting-photo-caution" } %>
+    <p id="sighting-photo-hint" class="sighting-photo-field__hint">JPEG・PNG・WebPの画像を1枚、5MBまで</p>
+    <%# 報告の写真は住民が家の周りで撮ることが多く、人や家が写り込みやすいため %>
+    <p id="sighting-photo-caution" class="sighting-photo-field__hint">人の顔や表札、車のナンバーが写らないようにしてください</p>
+    <% if sighting.errors.any? %>
+      <%# ブラウザの決まりで、入力エラーで画面が出し直されると選んでいたファイルは消えるため、案内を出す %>
+      <p class="sighting-photo-field__hint sighting-photo-field__hint--warning">写真を選んでいた場合は、写真をもう一度選んでください</p>
+    <% end %>
   </div>
 
   <%= f.submit submit_label %>
